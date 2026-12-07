@@ -1,0 +1,24 @@
+# Software factory: n8n is the orchestrator. Ollama (AI step) and the runner run natively on the host.
+# Start: docker compose up -d     Stop: docker compose down     (workflows + credentials survive in the volume)
+services:
+  n8n:
+    image: n8nio/n8n:2.43.7
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:5678:5678"          # only this machine can reach the editor
+    env_file: .env                     # FACTORY_REPO, FACTORY_OWNER, RUNNER_TOKEN, OLLAMA_MODEL, ...
+    environment:
+      GENERIC_TIMEZONE: Europe/Copenhagen
+      TZ: Europe/Copenhagen
+      N8N_RESTRICT_FILE_ACCESS_TO: /home/node/.n8n-files
+      N8N_BLOCK_ENV_ACCESS_IN_NODE: "false"   # workflows read FACTORY_* settings with $env
+      N8N_RUNNERS_ENABLED: "true"
+    volumes:
+      - n8n_data:/home/node/.n8n
+      - ./factory:/home/node/.n8n-files/factory:ro   # the AI step reads its prompt from the repo
+      - ./n8n:/home/node/.n8n-files/n8n:ro           # workflow JSON, for `n8n import:workflow`
+    extra_hosts:
+      - "host.docker.internal:host-gateway"          # Ollama and the runner on the host
+
+volumes:
+  n8n_data:
