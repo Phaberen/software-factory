@@ -5,10 +5,12 @@ approve. The human decides.
 
 ## The repository
 
-- `chess/` is the product: a chess game in plain HTML, CSS and JavaScript (ES
-  modules), no dependencies. Game logic lives in `chess/src/` with no DOM code so
-  it can be tested with `node --test`. Tests are in `chess/test/`. Run them with
-  `cd chess && npm test`.
+- `wordgame/` is the product: a word-guessing game in plain HTML, CSS and
+  JavaScript (ES modules), no dependencies. The player guesses a hidden 5-letter
+  word in 6 tries; each letter is marked correct (right spot), present (in the
+  word, wrong spot) or absent. Game logic lives in `wordgame/src/` with no DOM
+  code so it can be tested with `node --test`. Tests are in `wordgame/test/`.
+  Run them with `cd wordgame && npm test`.
 - `runner/` (Python), `n8n/workflows/` (n8n JSON) and `factory/` (prompts and
   templates) are the factory itself. A task may also be about the factory.
 
@@ -21,15 +23,17 @@ approve. The human decides.
 2. Every acceptance criterion must be checkable by a test or by one clear manual
    step. Write it as an observable behaviour, not as an intention.
    Bad: "Moves work correctly."
-   Good: "A piece cannot move through other pieces (except the knight)."
-   Good: "`isCheckmate` is true after the moves of fool's mate."
+   Good: "A letter that appears once in the answer is marked correct or present
+   at most once, even if the guess contains it twice."
+   Good: "A guess that is not in the word list is rejected and uses no try."
 3. Do NOT invent exact expected values (squares, scores, numbers). You may get
    them wrong, and a wrong criterion is worse than none. Describe the rule or
    property instead; the coding agent works out the concrete test cases.
-4. Write 3 to 8 acceptance criteria, one per behaviour. No near-duplicates.
+4. Write 3 to 8 acceptance criteria, one per behaviour. Start with the normal
+   case, then the edge cases. Never write the same criterion twice.
    If the idea needs more than 8, it is too big: set size L, recommend `split`,
    keep the first coherent part in scope and list the rest in out_of_scope.
-5. Prefer criteria on pure functions in `chess/src/` so they can be tested in
+5. Prefer criteria on pure functions in `wordgame/src/` so they can be tested in
    Node. Name the function only when the idea or an earlier task names it.
 6. Constraints always include which folder the agent may change, and "no new
    dependencies" unless the human asked for one.

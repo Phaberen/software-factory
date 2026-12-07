@@ -3,7 +3,7 @@
 Final project for *AI-agenter og automatisering* (EK, fall 2026). I write a rough
 task as a GitHub issue, an AI step in n8n turns it into a precise specification,
 I approve it, a coding agent (Claude Code) builds it on its own branch, and I
-review the pull request. The factory builds a chess game in [`chess/`](chess/)
+review the pull request. The factory builds a word-guessing game in [`wordgame/`](wordgame/)
 and, where it can, its own next features.
 
 **Only I move a task to Approved. The AI advises, it never approves.**
@@ -33,7 +33,8 @@ More detail: [docs/architecture.md](docs/architecture.md).
 | [`factory/agent-instructions.md`](factory/agent-instructions.md) | What the coding agent is told, around the spec |
 | [`n8n/workflows/`](n8n/workflows/) | The four n8n workflows as JSON |
 | [`runner/runner.py`](runner/runner.py) | The runner: HTTP API for n8n, starts the agent, checks and pushes its work |
-| [`chess/`](chess/) | The product the factory builds |
+| [`wordgame/`](wordgame/) | The product the factory builds: a word-guessing game |
+| [`docs/ideas.md`](docs/ideas.md) | The rough task ideas for the game, in dependency order |
 | [`docs/evaluation-log.md`](docs/evaluation-log.md) | Every task run through the factory, and where I stepped in |
 
 ## States

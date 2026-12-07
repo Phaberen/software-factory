@@ -55,7 +55,7 @@ WORKDIR = Path(os.environ.get("RUNNER_WORKDIR", ROOT / "runner" / "work" / "repo
 STATE = ROOT / "runner" / "state" / "results.json"
 LOGS = ROOT / "runner" / "state" / "logs"
 VERIFY = os.environ.get("RUNNER_VERIFY", "1") == "1"
-TEST_DIR = os.environ.get("RUNNER_TEST_DIR", "chess")  # where "npm test" runs when verifying
+TEST_DIR = os.environ.get("RUNNER_TEST_DIR", "wordgame")  # where "npm test" runs when verifying
 REPO = os.environ.get("FACTORY_REPO", "")  # owner/name
 
 # What the agent may do without asking. Everything else is denied in headless mode.

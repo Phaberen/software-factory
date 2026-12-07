@@ -13,7 +13,7 @@
           ]
         }
       },
-      "id": "a9a72bad-302b-4f3a-8449-32e24d8a8850",
+      "id": "48f85ccd-86d7-4d94-b8ad-ddd06a4886eb",
       "name": "Every 1 min",
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.2,
@@ -27,43 +27,43 @@
         "assignments": {
           "assignments": [
             {
-              "id": "a4ac520c-1001-4948-89fc-0ba4c241b36d",
+              "id": "9fc5583e-aabc-43da-a638-30f46541060b",
               "name": "owner",
               "value": "={{ $env.FACTORY_OWNER }}",
               "type": "string"
             },
             {
-              "id": "0e967a41-051b-4db5-8fac-0a3b330779e5",
+              "id": "5eabbfda-eef8-4816-876d-d48eac60a925",
               "name": "repo",
               "value": "={{ $env.FACTORY_REPO }}",
               "type": "string"
             },
             {
-              "id": "c8037c0c-3072-43fe-aba6-819792541963",
+              "id": "7b708b6a-48be-4b8d-af82-2ff5fe7dff80",
               "name": "mode",
               "value": "={{ $env.FACTORY_MODE || 'A' }}",
               "type": "string"
             },
             {
-              "id": "6f4c8ed9-345b-4288-bab3-b0a7079dc3e4",
+              "id": "364d5518-0117-4f17-95ee-8450430a65f4",
               "name": "ollamaUrl",
               "value": "={{ $env.OLLAMA_URL }}",
               "type": "string"
             },
             {
-              "id": "cdfabaf7-786c-43f1-a647-9eeeffabcd45",
+              "id": "1e44984b-4b9f-4893-b1f0-eecfd5ccf882",
               "name": "ollamaModel",
               "value": "={{ $env.OLLAMA_MODEL }}",
               "type": "string"
             },
             {
-              "id": "8dc7a45e-30cf-474f-bae7-d88c1cfa50e5",
+              "id": "673f3743-2895-45cb-984d-134d1db8d7a6",
               "name": "runnerUrl",
               "value": "={{ $env.RUNNER_URL }}",
               "type": "string"
             },
             {
-              "id": "2649d3a3-d508-422f-8bc3-97aa91c1f936",
+              "id": "d8648171-19fc-4539-bba2-4516c0c2b6a1",
               "name": "runnerToken",
               "value": "={{ $env.RUNNER_TOKEN }}",
               "type": "string"
@@ -72,7 +72,7 @@
         },
         "options": {}
       },
-      "id": "f358cc99-6fe6-4cd1-9031-cc9839694c08",
+      "id": "48c2601d-a043-4b77-ac6f-b0008badc6a3",
       "name": "Config",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
@@ -94,7 +94,7 @@
         "specifyBody": "json",
         "jsonBody": "={{ JSON.stringify({ query: \"query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { issues(first: 50, states: OPEN, orderBy: {field: CREATED_AT, direction: ASC}) { nodes { number title body url\\n  author { login }\\n  labels(first: 20) { nodes { name } }\\n  comments(last: 50) { nodes { author { login } body createdAt } }\\n  timelineItems(last: 20, itemTypes: [LABELED_EVENT]) { nodes { ... on LabeledEvent { createdAt label { name } } } } } } } }\", variables: { owner: $('Config').first().json.repo.split('/')[0], name: $('Config').first().json.repo.split('/')[1] } }) }}"
       },
-      "id": "1504552c-f163-4243-9f49-9c905b56192e",
+      "id": "e02861c5-489f-4e61-bdb9-8a97dc09a42a",
       "name": "Get board",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -114,7 +114,7 @@
         "fileSelector": "/home/node/.n8n-files/factory/prompts/refine.md",
         "options": {}
       },
-      "id": "f059fde4-94bc-48e0-94d4-fed190c18b63",
+      "id": "c9d780fb-ed55-4846-8a56-736db8dd671c",
       "name": "Read prompt",
       "type": "n8n-nodes-base.readWriteFile",
       "typeVersion": 1,
@@ -128,7 +128,7 @@
         "operation": "text",
         "options": {}
       },
-      "id": "2ed3d094-a461-47bd-9c89-bf88aa04d406",
+      "id": "0bd513c6-5162-4fde-818b-2e3d8d159344",
       "name": "Prompt text",
       "type": "n8n-nodes-base.extractFromFile",
       "typeVersion": 1,
@@ -141,7 +141,7 @@
       "parameters": {
         "jsCode": "const STATES = ['Ideas', 'Refining', 'Ready for approval', 'Approved', 'Building',\n                'Waiting for you', 'Stuck', 'Your QA', 'Done'];\nconst cfg = $('Config').first().json;\nconst repo = $('Get board').first().json.data.repository;\nconst names = (issue) => issue.labels.nodes.map((l) => l.name);\nconst stateOf = (issue) => names(issue).find((n) => STATES.includes(n)) || null;\n// Replace the state label, keep every other label (e.g. Flagged).\nconst withState = (issue, state) => [...names(issue).filter((n) => !STATES.includes(n)), state];\nconst isBot = (c) => c.body.includes('<!-- factory');\nconst mine = (issue) => issue.author && issue.author.login.toLowerCase() === cfg.owner.toLowerCase();\nconst lastIndex = (arr, pred) => { for (let i = arr.length - 1; i >= 0; i--) if (pred(arr[i])) return i; return -1; };\nconst minutesSinceLabel = (issue, label) => {\n  const ev = issue.timelineItems.nodes.filter((e) => e.label && e.label.name === label).pop();\n  return ev ? (Date.now() - new Date(ev.createdAt)) / 60000 : Infinity;\n};\nconst specOf = (issue) => {\n  const comments = issue.comments.nodes;\n  const i = lastIndex(comments, (c) => c.body.includes('<!-- factory:spec -->'));\n  if (i < 0) return { spec: issue.body, after: comments.filter((c) => !isBot(c)) };\n  const m = comments[i].body.match(/<!-- spec:start -->([\\s\\S]*?)<!-- spec:end -->/);\n  return { spec: m ? m[1].trim() : comments[i].body, after: comments.slice(i + 1) };\n};\n\nconst prompt = $('Prompt text').first().json.data;\nconst out = [];\nlet refined = 0;\nconst SCHEMA = {\n  type: 'object',\n  properties: {\n    task: { type: 'string' }, why: { type: 'string' },\n    in_scope: { type: 'array', items: { type: 'string' } },\n    out_of_scope: { type: 'array', items: { type: 'string' } },\n    constraints: { type: 'array', items: { type: 'string' } },\n    depends_on: { type: 'array', items: { type: 'integer' } },\n    acceptance_criteria: { type: 'array', items: { type: 'string' }, minItems: 3, maxItems: 8 },\n    how_to_test: { type: 'string' },\n    open_questions: { type: 'array', items: { type: 'string' }, maxItems: 3 },\n    advice: { type: 'object', properties: {\n      size: { type: 'string', enum: ['S', 'M', 'L'] },\n      risks: { type: 'array', items: { type: 'string' } },\n      recommendation: { type: 'string', enum: ['ready', 'needs_answers', 'split'] } },\n      required: ['size', 'risks', 'recommendation'] },\n  },\n  required: ['task', 'why', 'in_scope', 'out_of_scope', 'constraints', 'depends_on',\n             'acceptance_criteria', 'how_to_test', 'open_questions', 'advice'],\n};\n\nfor (const issue of repo.issues.nodes) {\n  if (!mine(issue)) continue;                      // only tasks written by the owner enter the factory\n  const state = stateOf(issue);\n  const comments = issue.comments.nodes;\n  const lastSpec = lastIndex(comments, (c) => c.body.includes('<!-- factory:spec -->'));\n  const humanAfter = (i) => comments.slice(i + 1).some((c) => !isBot(c));\n\n  let reason = null;\n  if (state === 'Ideas') reason = 'new idea';\n  else if (state === 'Ready for approval' && humanAfter(lastSpec)) reason = 'you commented';\n  else if (state === 'Refining' && minutesSinceLabel(issue, 'Refining') > 10) reason = 'retry after a failed run';\n  else if (state === 'Waiting for you') {\n    const q = lastIndex(comments, (c) => c.body.includes('<!-- factory:question -->'));\n    if (q >= 0 && humanAfter(q)) {\n      out.push({ json: { action: 'answered', number: issue.number,\n        patch: { labels: withState(issue, 'Approved') },\n        comment: '<!-- factory -->\\nThanks, n8n saw your answer. The task is back in **Approved** and the agent will start again with it.' } });\n    }\n  }\n  if (!reason || refined >= 1) continue;           // one refinement per run: the local model is slow\n  refined++;\n\n  const discussion = comments.map((c) => {\n    if (c.body.includes('<!-- factory:spec -->')) {\n      const m = c.body.match(/<!-- spec:start -->([\\s\\S]*?)<!-- spec:end -->/);\n      return 'YOUR PREVIOUS VERSION:\\n' + (m ? m[1].trim() : c.body);\n    }\n    return isBot(c) ? null : 'HUMAN:\\n' + c.body;\n  }).filter(Boolean).join('\\n\\n---\\n\\n');\n  const user = `Rough task #${issue.number}: ${issue.title}\\n\\n${issue.body || '(no description)'}` +\n    (discussion ? `\\n\\n=== Discussion so far (oldest first) ===\\n\\n${discussion}` : '');\n  const version = comments.filter((c) => c.body.includes('<!-- factory:spec -->')).length + 1;\n\n  out.push({ json: {\n    action: 'refine', reason, number: issue.number, title: issue.title, version,\n    patchRefining: { labels: withState(issue, 'Refining') },\n    patch: { labels: withState(issue, 'Ready for approval') },\n    ollama: {\n      model: cfg.ollamaModel, stream: false, think: false, format: SCHEMA,\n      options: { temperature: 0.2, num_ctx: 8192 },\n      messages: [{ role: 'system', content: prompt }, { role: 'user', content: user }],\n    },\n  } });\n}\nreturn out;\n"
       },
-      "id": "47e905bc-209b-4d6e-8958-1ef848215e25",
+      "id": "2c6acf9e-7126-4223-8f24-edee3cb81f2b",
       "name": "Decide",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -164,7 +164,7 @@
                 },
                 "conditions": [
                   {
-                    "id": "ff7bc2f7-dfa1-4c5a-a476-3a0fb94ca1a2",
+                    "id": "ca621305-2ed4-45c4-a884-c82a1948d252",
                     "leftValue": "={{ $json.action }}",
                     "rightValue": "refine",
                     "operator": {
@@ -188,7 +188,7 @@
                 },
                 "conditions": [
                   {
-                    "id": "9ded0a6e-a5f7-4a71-b1ba-43b6c4d75245",
+                    "id": "b0221a98-6f20-4cf6-b965-2d7bc4c482ea",
                     "leftValue": "={{ $json.action }}",
                     "rightValue": "answered",
                     "operator": {
@@ -206,7 +206,7 @@
         },
         "options": {}
       },
-      "id": "a0c6c847-6aeb-46ff-9a27-c4537d4dabeb",
+      "id": "9685c2ce-7777-46e9-81b5-0e88c9e7bfe1",
       "name": "Action",
       "type": "n8n-nodes-base.switch",
       "typeVersion": 3.2,
@@ -228,7 +228,7 @@
         "specifyBody": "json",
         "jsonBody": "={{ JSON.stringify($json.patchRefining) }}"
       },
-      "id": "6c2f5c30-284e-4424-ab9b-f041db9c0493",
+      "id": "42d9cf46-0f08-41e6-a41a-182a19971d83",
       "name": "Mark Refining",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -254,7 +254,7 @@
         "specifyBody": "json",
         "jsonBody": "={{ JSON.stringify($('Decide').item.json.ollama) }}"
       },
-      "id": "a7c4512f-1a26-48b3-bb0a-3e2d66c1f6dc",
+      "id": "802c6cd6-8e88-4d64-b5c0-f7d0b047c8dc",
       "name": "Ollama: refine",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -265,9 +265,9 @@
     },
     {
       "parameters": {
-        "jsCode": "const d = $('Decide').item.json;\nconst raw = $json.message?.content ?? '';\nlet t;\ntry { t = JSON.parse(raw); } catch (e) { throw new Error('The model did not return JSON: ' + raw.slice(0, 300)); }\nconst list = (xs) => (xs && xs.length ? xs.map((x) => `- ${x}`).join('\\n') : '- (none)');\nconst spec = [\n  `### Task\\n${t.task}`,\n  `### Why\\n${t.why}`,\n  `### In scope\\n${list(t.in_scope)}`,\n  `### Out of scope\\n${list(t.out_of_scope)}`,\n  `### Constraints\\n${list(t.constraints)}`,\n  `### Depends on\\n${t.depends_on.length ? t.depends_on.map((n) => '#' + n).join(', ') : 'none'}`,\n  `### Acceptance criteria\\n${t.acceptance_criteria.map((a, i) => `- AC${i + 1}: ${a.replace(/^AC\\d+:\\s*/, '')}`).join('\\n')}`,\n  `### How to test\\n${t.how_to_test}`,\n].join('\\n\\n');\nconst qs = t.open_questions || [];\n// The schema caps criteria at 8; a small model then silently drops scope instead of saying \"split\".\nconst CAP_WARNING = '\\n- \u26a0\ufe0f The task hit the limit of 8 acceptance criteria. Check that nothing from your idea was dropped; if it was, consider splitting the task.';\nconst rec = { ready: '\u2705 ready', needs_answers: '\u2753 needs answers', split: '\u2702\ufe0f split it' }[t.advice.recommendation];\nconst comment = `<!-- factory:spec -->\n## \ud83e\udd16 Refined task, version ${d.version}\n\n<!-- spec:start -->\n${spec}\n<!-- spec:end -->\n\n### Open questions for you\n${qs.length ? qs.map((q, i) => `${i + 1}. ${q}`).join('\\n') : '(none)'}\n\n### Advice (not part of the task)\n**Size:** ${t.advice.size} \u00b7 **Recommendation:** ${rec}\n${list(t.advice.risks)}${t.acceptance_criteria.length >= 8 ? CAP_WARNING : ''}\n\n---\n<sub>AI step in n8n (${$('Config').first().json.ollamaModel}), triggered by: ${d.reason}. It advises, you decide: comment to change the task, or set the label **Approved**.</sub>`;\nreturn [{ json: { number: d.number, patch: d.patch, comment } }];\n"
+        "jsCode": "const d = $('Decide').item.json;\nconst raw = $json.message?.content ?? '';\nlet t;\ntry { t = JSON.parse(raw); } catch (e) { throw new Error('The model did not return JSON: ' + raw.slice(0, 300)); }\n// Small models sometimes repeat a criterion word for word: drop exact duplicates.\nt.acceptance_criteria = [...new Set(t.acceptance_criteria.map((x) => x.trim()))];\nconst list = (xs) => (xs && xs.length ? xs.map((x) => `- ${x}`).join('\\n') : '- (none)');\nconst spec = [\n  `### Task\\n${t.task}`,\n  `### Why\\n${t.why}`,\n  `### In scope\\n${list(t.in_scope)}`,\n  `### Out of scope\\n${list(t.out_of_scope)}`,\n  `### Constraints\\n${list(t.constraints)}`,\n  `### Depends on\\n${t.depends_on.length ? t.depends_on.map((n) => '#' + n).join(', ') : 'none'}`,\n  `### Acceptance criteria\\n${t.acceptance_criteria.map((a, i) => `- AC${i + 1}: ${a.replace(/^AC\\d+:\\s*/, '')}`).join('\\n')}`,\n  `### How to test\\n${t.how_to_test}`,\n].join('\\n\\n');\nconst qs = t.open_questions || [];\n// The schema caps criteria at 8; a small model then silently drops scope instead of saying \"split\".\nconst CAP_WARNING = '\\n- \u26a0\ufe0f The task hit the limit of 8 acceptance criteria. Check that nothing from your idea was dropped; if it was, consider splitting the task.';\nconst rec = { ready: '\u2705 ready', needs_answers: '\u2753 needs answers', split: '\u2702\ufe0f split it' }[t.advice.recommendation];\nconst comment = `<!-- factory:spec -->\n## \ud83e\udd16 Refined task, version ${d.version}\n\n<!-- spec:start -->\n${spec}\n<!-- spec:end -->\n\n### Open questions for you\n${qs.length ? qs.map((q, i) => `${i + 1}. ${q}`).join('\\n') : '(none)'}\n\n### Advice (not part of the task)\n**Size:** ${t.advice.size} \u00b7 **Recommendation:** ${rec}\n${list(t.advice.risks)}${t.acceptance_criteria.length >= 8 ? CAP_WARNING : ''}\n\n---\n<sub>AI step in n8n (${$('Config').first().json.ollamaModel}), triggered by: ${d.reason}. It advises, you decide: comment to change the task, or set the label **Approved**.</sub>`;\nreturn [{ json: { number: d.number, patch: d.patch, comment } }];\n"
       },
-      "id": "dc2f2f65-d4c0-4525-af61-013d53a7ab14",
+      "id": "f613af99-ce18-4826-9c17-2d986a01ca80",
       "name": "Render comment",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -289,7 +289,7 @@
         "specifyBody": "json",
         "jsonBody": "={{ JSON.stringify({ body: $json.comment }) }}"
       },
-      "id": "18b0f654-3e99-4e87-8dc7-7f2845b372e5",
+      "id": "90395ff8-76c9-40f3-afe6-9e55447a0d70",
       "name": "Post refined task",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -317,7 +317,7 @@
         "specifyBody": "json",
         "jsonBody": "={{ JSON.stringify($('Render comment').item.json.patch) }}"
       },
-      "id": "4e2ccb8e-3eb7-4b21-b049-e98b17f18609",
+      "id": "4e94dead-c993-4cf9-9ce6-5e2dffa28a0b",
       "name": "Mark Ready for approval",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -345,7 +345,7 @@
         "specifyBody": "json",
         "jsonBody": "={{ JSON.stringify($json.patch) }}"
       },
-      "id": "058493f5-139c-46a3-8731-2ae600d50014",
+      "id": "b3a7a153-574e-43e0-a5c8-ef2c3ae0a577",
       "name": "Mark Approved",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -373,7 +373,7 @@
         "specifyBody": "json",
         "jsonBody": "={{ JSON.stringify({ body: $('Decide').item.json.comment }) }}"
       },
-      "id": "7159b4b1-965c-4f9a-9269-34412a18b132",
+      "id": "5e8032b9-2807-4867-aedf-5df81e461db4",
       "name": "Confirm answer",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,

@@ -1,9 +1,0 @@
-{
-  "name": "chess",
-  "private": true,
-  "type": "module",
-  "description": "A chess game built by the software factory, one issue at a time.",
-  "scripts": {
-    "test": "node --test"
-  }
-}

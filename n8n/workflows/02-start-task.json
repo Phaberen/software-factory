@@ -13,7 +13,7 @@
           ]
         }
       },
-      "id": "bb82757e-991c-4372-95c8-e8fa6af7707d",
+      "id": "8964c3b4-8096-4970-a7d7-1e3212c5cdf9",
       "name": "Every 1 min",
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.2,
@@ -27,43 +27,43 @@
         "assignments": {
           "assignments": [
             {
-              "id": "72399573-54ae-4ae4-9207-1dbe43158ac8",
+              "id": "70970b60-ecdc-4075-8828-c4a9aa6452b4",
               "name": "owner",
               "value": "={{ $env.FACTORY_OWNER }}",
               "type": "string"
             },
             {
-              "id": "b524ce55-e217-4995-9dbe-41429ea43c04",
+              "id": "ef2f3ec8-7239-4043-8e1a-3aefbd2697e9",
               "name": "repo",
               "value": "={{ $env.FACTORY_REPO }}",
               "type": "string"
             },
             {
-              "id": "663b04dd-d63e-41b1-ab00-3d8f74776a19",
+              "id": "6bf49243-384a-4984-adf4-7b892fccdbee",
               "name": "mode",
               "value": "={{ $env.FACTORY_MODE || 'A' }}",
               "type": "string"
             },
             {
-              "id": "6a72f377-6a08-4f5d-9f93-f3a899541c8e",
+              "id": "83f67c9b-f3f6-4166-acdf-1e8e4ec35abf",
               "name": "ollamaUrl",
               "value": "={{ $env.OLLAMA_URL }}",
               "type": "string"
             },
             {
-              "id": "70241199-79b1-4ef7-bb4a-a30cba3c4376",
+              "id": "1d356f44-d417-48c9-9460-23129e4280c1",
               "name": "ollamaModel",
               "value": "={{ $env.OLLAMA_MODEL }}",
               "type": "string"
             },
             {
-              "id": "e2938011-7cdc-4b4e-99fb-ae0943f91c93",
+              "id": "54fdd7f1-220c-4dfd-b463-9f6c3cadad89",
               "name": "runnerUrl",
               "value": "={{ $env.RUNNER_URL }}",
               "type": "string"
             },
             {
-              "id": "16ff5a45-6290-40df-a19c-375344739e95",
+              "id": "64d09ad9-d0da-4047-9a96-071b3f1859a7",
               "name": "runnerToken",
               "value": "={{ $env.RUNNER_TOKEN }}",
               "type": "string"
@@ -72,7 +72,7 @@
         },
         "options": {}
       },
-      "id": "88f7863d-1673-42d1-96e6-fe4fce5ac0e2",
+      "id": "25a2e148-caa8-4946-8259-ecabd9ca16a6",
       "name": "Config",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
@@ -94,7 +94,7 @@
         "specifyBody": "json",
         "jsonBody": "={{ JSON.stringify({ query: \"query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { issues(first: 50, states: OPEN, orderBy: {field: CREATED_AT, direction: ASC}) { nodes { number title body url\\n  author { login }\\n  labels(first: 20) { nodes { name } }\\n  comments(last: 50) { nodes { author { login } body createdAt } }\\n  timelineItems(last: 20, itemTypes: [LABELED_EVENT]) { nodes { ... on LabeledEvent { createdAt label { name } } } } } } } }\", variables: { owner: $('Config').first().json.repo.split('/')[0], name: $('Config').first().json.repo.split('/')[1] } }) }}"
       },
-      "id": "bba75160-d959-4102-93ea-dcde1b96e885",
+      "id": "da799b02-9713-4f0f-93c8-44f49a409a32",
       "name": "Get board",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -113,7 +113,7 @@
       "parameters": {
         "jsCode": "const STATES = ['Ideas', 'Refining', 'Ready for approval', 'Approved', 'Building',\n                'Waiting for you', 'Stuck', 'Your QA', 'Done'];\nconst cfg = $('Config').first().json;\nconst repo = $('Get board').first().json.data.repository;\nconst names = (issue) => issue.labels.nodes.map((l) => l.name);\nconst stateOf = (issue) => names(issue).find((n) => STATES.includes(n)) || null;\n// Replace the state label, keep every other label (e.g. Flagged).\nconst withState = (issue, state) => [...names(issue).filter((n) => !STATES.includes(n)), state];\nconst isBot = (c) => c.body.includes('<!-- factory');\nconst mine = (issue) => issue.author && issue.author.login.toLowerCase() === cfg.owner.toLowerCase();\nconst lastIndex = (arr, pred) => { for (let i = arr.length - 1; i >= 0; i--) if (pred(arr[i])) return i; return -1; };\nconst minutesSinceLabel = (issue, label) => {\n  const ev = issue.timelineItems.nodes.filter((e) => e.label && e.label.name === label).pop();\n  return ev ? (Date.now() - new Date(ev.createdAt)) / 60000 : Infinity;\n};\nconst specOf = (issue) => {\n  const comments = issue.comments.nodes;\n  const i = lastIndex(comments, (c) => c.body.includes('<!-- factory:spec -->'));\n  if (i < 0) return { spec: issue.body, after: comments.filter((c) => !isBot(c)) };\n  const m = comments[i].body.match(/<!-- spec:start -->([\\s\\S]*?)<!-- spec:end -->/);\n  return { spec: m ? m[1].trim() : comments[i].body, after: comments.slice(i + 1) };\n};\n\nconst issues = repo.issues.nodes.filter(mine);\nif (issues.some((i) => stateOf(i) === 'Building')) return [];   // one task at a time\nconst next = issues.find((i) => stateOf(i) === 'Approved');      // oldest first\nif (!next) return [];\nconst { spec, after } = specOf(next);\nconst feedback = after.map((c) => (c.body.includes('<!-- factory:question -->')\n  ? 'The agent asked: ' + c.body.replace(/<!--[\\s\\S]*?-->/g, '').trim()\n  : isBot(c) ? null : 'Human: ' + c.body)).filter(Boolean).join('\\n\\n');\nconst manual = cfg.mode !== 'B';\nreturn [{ json: {\n  number: next.number, title: next.title, mode: manual ? 'A' : 'B',\n  task: { number: next.number, title: next.title, spec, feedback },\n  patch: { labels: withState(next, 'Building') },\n  stuckPatch: { labels: withState(next, 'Stuck') },\n  comment: manual\n    ? `<!-- factory -->\\n\ud83c\udfed **Building** (basic A). Start the coding agent by hand:\\n\\n\\`\\`\\`\\npython runner/runner.py manual ${next.number}\\n\\`\\`\\`\\nWork on branch \\`issue-${next.number}\\` and open a pull request when it is done. n8n moves the task to **Your QA** when it sees the PR.`\n    : `<!-- factory -->\\n\ud83c\udfed **Building.** The runner started the coding agent on branch \\`issue-${next.number}\\` (limit ${'30'} minutes).`,\n} }];\n"
       },
-      "id": "1ff71b1e-a391-4557-b1a7-d956c8f9eb0b",
+      "id": "f037a707-f59f-4a96-baff-27625ef285b9",
       "name": "Decide",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -135,7 +135,7 @@
         "specifyBody": "json",
         "jsonBody": "={{ JSON.stringify($json.patch) }}"
       },
-      "id": "d0447848-4914-40ea-a308-9d909143b787",
+      "id": "2e72c29c-1e32-4009-a67f-08f073200457",
       "name": "Mark Building",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -154,7 +154,7 @@
       "parameters": {
         "jsCode": "return $('Decide').all();\n"
       },
-      "id": "15d41658-4149-4e95-bd48-98658195d637",
+      "id": "9b7819e4-26e2-4237-a305-cb3d57fe807d",
       "name": "Pass on",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -177,7 +177,7 @@
                 },
                 "conditions": [
                   {
-                    "id": "3314f82e-73b7-40ba-97ba-f895c969dda2",
+                    "id": "bf73e8f3-42e8-4077-a137-6d072a2d4d2d",
                     "leftValue": "={{ $json.mode }}",
                     "rightValue": "A",
                     "operator": {
@@ -201,7 +201,7 @@
                 },
                 "conditions": [
                   {
-                    "id": "acc72367-926e-4418-8219-05e63dafd812",
+                    "id": "b99f5045-9a80-44a6-af85-0732d10217be",
                     "leftValue": "={{ $json.mode }}",
                     "rightValue": "B",
                     "operator": {
@@ -219,7 +219,7 @@
         },
         "options": {}
       },
-      "id": "a70cbd4a-d044-4ec7-afc7-2fc708cd07e0",
+      "id": "72e44a9b-84e4-4a46-aa99-6808a9d3813e",
       "name": "Mode",
       "type": "n8n-nodes-base.switch",
       "typeVersion": 3.2,
@@ -248,7 +248,7 @@
         "specifyBody": "json",
         "jsonBody": "={{ JSON.stringify($json.task) }}"
       },
-      "id": "696e9286-5f35-4050-9636-d59903d71139",
+      "id": "05636ca1-c30a-42ac-8ba4-ee2172605fd5",
       "name": "Runner: start",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -271,7 +271,7 @@
         "specifyBody": "json",
         "jsonBody": "={{ JSON.stringify({ body: $('Decide').item.json.comment }) }}"
       },
-      "id": "872b9c50-188d-4271-a938-2c8e9441ec74",
+      "id": "a171b7b8-13d3-4488-b344-e83825f18a77",
       "name": "Comment",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -299,7 +299,7 @@
         "specifyBody": "json",
         "jsonBody": "={{ JSON.stringify($('Decide').item.json.stuckPatch) }}"
       },
-      "id": "2649792f-935d-405d-9e51-5a225a1ac6a0",
+      "id": "c1fe5b80-806f-4e75-b329-bcba0ae96143",
       "name": "Mark Stuck",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -327,7 +327,7 @@
         "specifyBody": "json",
         "jsonBody": "={{ JSON.stringify({ body: '<!-- factory -->\\n\u26a0\ufe0f **Stuck:** the runner did not accept the task (' + ($json.error?.message || 'no answer') + '). Start the runner and set **Approved** to retry.' }) }}"
       },
-      "id": "93b5ed16-55f3-43f5-b601-f7005b2650d3",
+      "id": "bcb4c1fa-f251-4937-8448-b2fb182e2fc4",
       "name": "Explain stuck",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,

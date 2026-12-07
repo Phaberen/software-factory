@@ -1,0 +1,9 @@
+{
+  "name": "wordgame",
+  "private": true,
+  "type": "module",
+  "description": "A word-guessing game built by the software factory, one issue at a time.",
+  "scripts": {
+    "test": "node --test"
+  }
+}

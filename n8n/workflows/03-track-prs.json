@@ -13,7 +13,7 @@
           ]
         }
       },
-      "id": "0d1ae09c-ac0e-4e30-8077-da4e05666e89",
+      "id": "9429b35e-2cea-4c5c-95b2-ade33625aab1",
       "name": "Every 1 min",
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.2,
@@ -27,43 +27,43 @@
         "assignments": {
           "assignments": [
             {
-              "id": "cd263d24-9696-4ce1-9959-410837f598b9",
+              "id": "d8fbd6e0-3044-481a-a19d-3c0058386a2d",
               "name": "owner",
               "value": "={{ $env.FACTORY_OWNER }}",
               "type": "string"
             },
             {
-              "id": "a7e586ee-4593-4116-9f8c-c64a181b8c12",
+              "id": "730b5d89-f0e2-42b9-86f0-71cb660b7731",
               "name": "repo",
               "value": "={{ $env.FACTORY_REPO }}",
               "type": "string"
             },
             {
-              "id": "aeb80e01-8530-41c6-9b8e-6f809137becb",
+              "id": "989d2b7f-b627-4eca-923e-5704de421401",
               "name": "mode",
               "value": "={{ $env.FACTORY_MODE || 'A' }}",
               "type": "string"
             },
             {
-              "id": "b8acbaf2-ef8d-4074-ab91-84d160ad0d67",
+              "id": "e011ae95-216a-45d5-8aec-21d749f6cf79",
               "name": "ollamaUrl",
               "value": "={{ $env.OLLAMA_URL }}",
               "type": "string"
             },
             {
-              "id": "565dfce7-0830-4972-897e-50af392ff18c",
+              "id": "d7ed6533-fef8-4f4c-a697-09f7f95c6e5d",
               "name": "ollamaModel",
               "value": "={{ $env.OLLAMA_MODEL }}",
               "type": "string"
             },
             {
-              "id": "5250e150-f32f-4a92-892a-ec1c3cdf5e7e",
+              "id": "2e4aedde-4656-40b3-b299-2d690227a895",
               "name": "runnerUrl",
               "value": "={{ $env.RUNNER_URL }}",
               "type": "string"
             },
             {
-              "id": "026bb88f-ee8b-4b63-8c49-3c6d161b05fd",
+              "id": "6640d29b-a085-47c5-b977-d985c99b3535",
               "name": "runnerToken",
               "value": "={{ $env.RUNNER_TOKEN }}",
               "type": "string"
@@ -72,7 +72,7 @@
         },
         "options": {}
       },
-      "id": "92072487-8e53-4fb4-a0db-f8acf0edf882",
+      "id": "73a0518d-8d9c-4971-b600-b44fd94e83fd",
       "name": "Config",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
@@ -94,7 +94,7 @@
         "specifyBody": "json",
         "jsonBody": "={{ JSON.stringify({ query: \"query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { issues(first: 50, states: OPEN, orderBy: {field: CREATED_AT, direction: ASC}) { nodes { number title body url\\n  author { login }\\n  labels(first: 20) { nodes { name } }\\n  comments(last: 50) { nodes { author { login } body createdAt } }\\n  timelineItems(last: 20, itemTypes: [LABELED_EVENT]) { nodes { ... on LabeledEvent { createdAt label { name } } } } } } closed: issues(last: 30, states: CLOSED, orderBy: {field: UPDATED_AT, direction: ASC}) { nodes { number title labels(first: 20) { nodes { name } } } } pullRequests(last: 30, orderBy: {field: UPDATED_AT, direction: ASC}) { nodes { number url headRefName state merged } } } }\", variables: { owner: $('Config').first().json.repo.split('/')[0], name: $('Config').first().json.repo.split('/')[1] } }) }}"
       },
-      "id": "37a6c36d-1c68-4990-bd74-b408c7ec382d",
+      "id": "bdd1c253-b858-454e-8e08-933502a24b69",
       "name": "Get board",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -113,7 +113,7 @@
       "parameters": {
         "jsCode": "const STATES = ['Ideas', 'Refining', 'Ready for approval', 'Approved', 'Building',\n                'Waiting for you', 'Stuck', 'Your QA', 'Done'];\nconst cfg = $('Config').first().json;\nconst repo = $('Get board').first().json.data.repository;\nconst names = (issue) => issue.labels.nodes.map((l) => l.name);\nconst stateOf = (issue) => names(issue).find((n) => STATES.includes(n)) || null;\n// Replace the state label, keep every other label (e.g. Flagged).\nconst withState = (issue, state) => [...names(issue).filter((n) => !STATES.includes(n)), state];\nconst isBot = (c) => c.body.includes('<!-- factory');\nconst mine = (issue) => issue.author && issue.author.login.toLowerCase() === cfg.owner.toLowerCase();\nconst lastIndex = (arr, pred) => { for (let i = arr.length - 1; i >= 0; i--) if (pred(arr[i])) return i; return -1; };\nconst minutesSinceLabel = (issue, label) => {\n  const ev = issue.timelineItems.nodes.filter((e) => e.label && e.label.name === label).pop();\n  return ev ? (Date.now() - new Date(ev.createdAt)) / 60000 : Infinity;\n};\nconst specOf = (issue) => {\n  const comments = issue.comments.nodes;\n  const i = lastIndex(comments, (c) => c.body.includes('<!-- factory:spec -->'));\n  if (i < 0) return { spec: issue.body, after: comments.filter((c) => !isBot(c)) };\n  const m = comments[i].body.match(/<!-- spec:start -->([\\s\\S]*?)<!-- spec:end -->/);\n  return { spec: m ? m[1].trim() : comments[i].body, after: comments.slice(i + 1) };\n};\n\nconst out = [];\nconst byNumber = new Map(repo.issues.nodes.map((i) => [i.number, i]));\nconst handled = new Set();\nfor (const pr of repo.pullRequests.nodes) {\n  const m = pr.headRefName.match(/^issue-(\\d+)$/);\n  if (!m) continue;\n  const issue = byNumber.get(Number(m[1]));\n  if (!issue || !mine(issue) || handled.has(issue.number)) continue;\n  const state = stateOf(issue);\n  if (pr.state === 'OPEN' && ['Building', 'Waiting for you'].includes(state)) {\n    handled.add(issue.number);\n    out.push({ json: { number: issue.number, patch: { labels: withState(issue, 'Your QA') },\n      comment: `<!-- factory -->\\n\ud83d\udd0d **Your QA:** pull request ${pr.url} is ready for your review. Merge it, close it, or comment here and set **Approved** to send it back to the agent.` } });\n  } else if (pr.state !== 'OPEN' && state === 'Your QA') {\n    handled.add(issue.number);\n    out.push({ json: { number: issue.number,\n      patch: { labels: withState(issue, 'Done'), state: 'closed', state_reason: pr.merged ? 'completed' : 'not_planned' },\n      comment: `<!-- factory -->\\n\u2705 **Done:** pull request ${pr.url} was ${pr.merged ? 'merged' : 'closed without merging'}.` } });\n  }\n}\n// Issues you closed yourself (or that GitHub closed via \"Closes #N\") end in Done.\nfor (const issue of repo.closed.nodes) {\n  const state = stateOf(issue);\n  if (state && state !== 'Done') {\n    out.push({ json: { number: issue.number, patch: { labels: withState(issue, 'Done') },\n      comment: '<!-- factory -->\\n\u2705 **Done:** the issue was closed.' } });\n  }\n}\nreturn out;\n"
       },
-      "id": "73a4df35-0c4e-4610-ab8a-f81cebc5fcc1",
+      "id": "4d06b0bd-3afd-48ab-bb2a-78f4ca59fa81",
       "name": "Decide",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -135,7 +135,7 @@
         "specifyBody": "json",
         "jsonBody": "={{ JSON.stringify($('Decide').item.json.patch) }}"
       },
-      "id": "e1618c71-8337-4b00-8a95-2a11a93f7619",
+      "id": "c2a27fb1-cc19-4a42-9d7e-291b7677b01e",
       "name": "Update issue",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -163,7 +163,7 @@
         "specifyBody": "json",
         "jsonBody": "={{ JSON.stringify({ body: $('Decide').item.json.comment }) }}"
       },
-      "id": "4b85dfe1-3581-40e1-8943-416908ceff5a",
+      "id": "6738f362-342d-4501-91c0-3faf536bc596",
       "name": "Comment",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,

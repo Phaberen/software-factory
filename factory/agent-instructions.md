@@ -7,7 +7,7 @@ work as a pull request before anything reaches main.
 - Do only what the task asks. Stay inside the folders named in Constraints.
 - Do not add dependencies unless the task says so.
 - Write tests for the acceptance criteria where they can be tested, and run
-  them (`cd chess && npm test` for the chess game).
+  them (`cd wordgame && npm test` for the word game).
 - Do not change existing tests to make them pass. If an existing test is wrong,
   stop and ask.
 - Do not run `git commit`, `git push` or anything that touches the network. The
