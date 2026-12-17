@@ -5,6 +5,9 @@
 <title>Word game</title>
 <style>
   body { font-family: sans-serif; display: flex; flex-direction: column; align-items: center; }
+  #modes { margin-top: 1rem; display: flex; gap: 6px; }
+  #modes button { padding: 0.4rem 0.8rem; border: 1px solid #999; border-radius: 4px; background: #fff; cursor: pointer; }
+  #modes button[aria-pressed="true"] { background: #4a90d9; color: #fff; border-color: #4a90d9; }
   #board { display: grid; gap: 6px; margin-top: 2rem; }
   .row { display: grid; grid-template-columns: repeat(5, 3.5rem); gap: 6px; padding: 4px; border: 2px solid transparent; }
   .row.active { border-color: #4a90d9; background: #eef5fc; }
@@ -27,19 +30,40 @@
 </style>
 </head>
 <body>
+<div id="modes" role="group" aria-label="Game mode">
+  <button type="button" data-mode="daily" aria-pressed="true">Daily</button>
+  <button type="button" data-mode="practice" aria-pressed="false">Practice</button>
+  <button type="button" id="new-practice">New practice word</button>
+</div>
 <div id="board"></div>
 <div id="message" role="status" aria-live="polite"></div>
 <div id="keyboard"></div>
 <script type="module">
   import { createBoard, typeLetter, deleteLetter, submitGuess, ROWS, COLS, WON, LOST } from './src/board.js';
   import { scoreGuess } from './src/scoring.js';
-  import { WORD_LIST } from './src/words.js';
+  import { dailyWord, practiceWord } from './src/modes.js';
   import { keyStatuses, KEY_ROWS } from './src/keyboard.js';
 
   let board = createBoard();
-  // Temporary: task #7 replaces this with the daily word and practice mode.
-  const words = [...WORD_LIST];
-  const answer = words[Math.floor(Math.random() * words.length)];
+  let mode = 'daily';
+  let answer = dailyWord();
+
+  function setMode(next) {
+    mode = next;
+    answer = mode === 'daily' ? dailyWord() : practiceWord();
+    board = createBoard();
+    for (const b of document.querySelectorAll('#modes button')) {
+      b.setAttribute('aria-pressed', String(b.dataset.mode === mode));
+    }
+    render();
+  }
+  for (const b of document.querySelectorAll('#modes button')) {
+    b.addEventListener('click', () => { b.blur(); setMode(b.dataset.mode); });
+  }
+  document.getElementById('new-practice').addEventListener('click', (e) => {
+    e.target.blur();
+    setMode('practice');
+  });
   const el = document.getElementById('board');
   const kb = document.getElementById('keyboard');
 
