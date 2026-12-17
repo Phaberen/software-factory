@@ -28,6 +28,20 @@ export function winPercentage(stats) {
   return stats.played === 0 ? 0 : Math.round((stats.wins / stats.played) * 100);
 }
 
+// One row per try count 1..maxTries: wins and bar width as a percentage (the largest count is 100).
+export function guessDistribution(winTries, maxTries = 6) {
+  const counts = Array.from({ length: maxTries }, () => 0);
+  for (const t of winTries) {
+    if (Number.isInteger(t) && t >= 1 && t <= maxTries) counts[t - 1]++;
+  }
+  const max = Math.max(...counts);
+  return counts.map((count, i) => ({
+    tries: i + 1,
+    count,
+    percent: max === 0 ? 0 : (count / max) * 100,
+  }));
+}
+
 // Reads stats from a localStorage-like object; falls back to empty on any problem.
 export function loadStats(storage) {
   try {
