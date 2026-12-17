@@ -145,6 +145,7 @@
 <script type="module">
   import { createBoard, typeLetter, deleteLetter, submitGuess, isFinished, ROWS, COLS, WON, LOST, PLAYING } from './src/board.js';
   import { scoreGuess } from './src/scoring.js';
+  import { tileLabel, announceGuess } from './src/announce.js';
   import { dailyWord, practiceWord } from './src/modes.js';
   import { keyStatuses, keyRows } from './src/keyboard.js';
   import { WORD_LIST } from './src/words.js';
@@ -267,7 +268,9 @@
       renderStats();
     }
     const submitted = key === 'ENTER' && board.current > before.current;
+    if (board !== before) announcement = ''; // stale result goes away on any change
     if (submitted && !prefersReducedMotion()) startReveal(before.current);
+    else if (submitted) announceRow(before.current); // no turning, so announce at once
     render();
     if (reveal) stepReveal();
   }
@@ -283,13 +286,20 @@
     cancelReveal();
     reveal = { row, shown: 0, timer: null };
   }
+  // Result of the latest submitted guess, read out via the message area.
+  let announcement = '';
+  function announceRow(r) {
+    announcement = announceGuess(board.rows[r], scoreGuess(board.rows[r], answer));
+  }
   function cancelReveal() {
+    announcement = '';
     if (reveal && reveal.timer !== null) clearTimeout(reveal.timer);
     reveal = null;
   }
   function stepReveal() {
     if (!reveal) return;
     if (reveal.shown >= COLS) { // last tile has finished: keyboard and message follow
+      announceRow(reveal.row);
       reveal = null;
       render();
       return;
@@ -311,6 +321,8 @@
         const colour = scores[c] && !(revealing && c >= reveal.shown) ? scores[c] : '';
         box.className = 'box' + (colour ? ' ' + colour : '');
         box.textContent = board.rows[r][c] ?? '';
+        const label = tileLabel(board.rows[r][c], colour);
+        if (label) box.setAttribute('aria-label', label);
         row.append(box);
       }
       el.append(row);
@@ -364,10 +376,10 @@
 
   function renderMessage() {
     const msg = document.getElementById('message');
+    const ending = board.status === WON ? 'You win! The word was ' + answer + '.'
+      : board.status === LOST ? 'You lose. The word was ' + answer + '.' : '';
     if (reveal) msg.textContent = '';
-    else if (board.status === WON) msg.textContent = 'You win! The word was ' + answer + '.';
-    else if (board.status === LOST) msg.textContent = 'You lose. The word was ' + answer + '.';
-    else msg.textContent = '';
+    else msg.textContent = [announcement, ending].filter(Boolean).join(' ');
   }
 
   function renderKeyboard() {
