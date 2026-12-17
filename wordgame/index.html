@@ -98,6 +98,7 @@
   import { shareText } from './src/share.js';
   import { suggestHint } from './src/hint.js';
   import { shouldShowHelp, markHelpSeen } from './src/help.js';
+  import { saveDaily, loadDaily, pruneDaily } from './src/daily.js';
   import { loadStats, saveStats, recordGame, winPercentage } from './src/stats.js';
 
   function storage() {
@@ -141,7 +142,9 @@
   function setMode(next) {
     mode = next;
     answer = mode === 'daily' ? dailyWord(new Date(), lists[lang]) : practiceWord(new Date(), Math.random, lists[lang]);
-    board = createBoard();
+    const s = storage();
+    // Only the daily game is saved; restoring never touches the statistics.
+    board = mode === 'daily' && s ? loadDaily(s, new Date(), lang, answer, lists[lang]) : createBoard();
     for (const b of document.querySelectorAll('#modes button')) {
       b.setAttribute('aria-pressed', String(b.dataset.mode === mode));
     }
@@ -178,6 +181,10 @@
       }
     }
     else board = typeLetter(board, key, lang);
+    if (mode === 'daily' && board !== before) {
+      const s = storage();
+      if (s) saveDaily(s, new Date(), lang, board);
+    }
     if (board.status !== PLAYING && before.status === PLAYING) {
       stats = recordGame(stats, board.status === WON, board.current);
       const s = storage();
@@ -272,7 +279,8 @@
   });
 
   renderStats();
-  render();
+  { const s = storage(); if (s) pruneDaily(s); }
+  setMode('daily');
   { const s = storage(); if (!s || shouldShowHelp(s)) openHelp(); }
 </script>
 </body>
