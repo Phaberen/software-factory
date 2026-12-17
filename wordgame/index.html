@@ -19,6 +19,9 @@
   #hard { margin-top: 0.5rem; cursor: pointer; }
   #board { display: grid; gap: 6px; margin-top: 2rem; }
   .row { display: grid; grid-template-columns: repeat(5, 3.5rem); gap: 6px; padding: 4px; border: 2px solid transparent; }
+  .row.shake { animation: shake 400ms; }
+  @keyframes shake { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-8px); } 40% { transform: translateX(8px); } 60% { transform: translateX(-6px); } 80% { transform: translateX(6px); } }
+  @media (prefers-reduced-motion: reduce) { .row.shake { animation: none; } }
   .row.active { border-color: var(--accent); background: var(--active-bg); }
   .box { height: 3.5rem; display: flex; align-items: center; justify-content: center;
          border: 2px solid var(--border-soft); font-size: 2rem; font-weight: bold; }
@@ -270,14 +273,26 @@
   const el = document.getElementById('board');
   const kb = document.getElementById('keyboard');
 
+  function shakeRow(r) {
+    if (prefersReducedMotion()) return;
+    const row = el.children[r];
+    if (!row) return;
+    row.classList.remove('shake');
+    void row.offsetWidth; // restart the animation if a refused guess follows closely
+    row.classList.add('shake');
+  }
+
   function press(key) {
     if (reveal) return; // input waits until the row has finished turning
+    let refused = false;
     const before = board;
     if (key === 'BACKSPACE') board = deleteLetter(board);
     else if (key === 'ENTER') {
       board = submitGuess(board, answer, lists[lang], hardMode);
-      if (board === before && !isFinished(board) && board.rows[board.current].length === COLS) {
-        flash(hardMode ? 'Not a valid word, or it breaks Hard Mode.' : 'Not in word list.');
+      if (board === before && !isFinished(board)) {
+        refused = true;
+        flash(board.rows[board.current].length < COLS ? 'Not enough letters'
+          : hardMode ? 'Not a valid word, or it breaks Hard Mode.' : 'Not in word list.');
       }
     }
     else board = typeLetter(board, key, lang);
@@ -296,6 +311,7 @@
     if (submitted && !prefersReducedMotion()) startReveal(before.current);
     else if (submitted) announceRow(before.current); // no turning, so announce at once
     render();
+    if (refused) shakeRow(board.current);
     if (reveal) stepReveal();
   }
 
