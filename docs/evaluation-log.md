@@ -22,11 +22,18 @@ From #4 on, Claude acted as the human (review, comments, Approved, QA and merge)
 | 11 | Share result | game | 2 | 0 | 1 (23 s, 16 turns, $0.12) | about 2 min | merged (PR #26) | Comment on v1 (own name, own squares). Approved v2 plus a note with the squares, which qwen had dropped. | v1 used "WORDLE 3/6" as its example: the AI step copies the famous game unless told not to. The game got its own name, **Ordjagt**. Browser QA: "Ordjagt 2/6" with the right squares for ABOUT then QUITE. |
 | 12 | Hint button | game | 1 | 0 | 1 (21 s, 13 turns, $0.12) | about 2 min | merged (PR #27) | Approved v1. Browser QA. | Hint = first word that fits all clues so far (simple to explain, as asked). After CRANE it suggested CROSS. |
 | 21 | How to play | game | 1 | 0 | 1 (22 s, 12 turns, $0.11) | about 2 min | merged (PR #28) | Approved v1. Browser QA. | Opens on the first visit, uses the game's own colours, closes with Escape, an outside click or "Got it". |
+| 20 | Save the daily game | game | 2 | 0 | 1 (36 s, 16 turns, $0.17) | about 2 min | merged (PR #29) | Comment on v1. v2 still allowed only src/ and test/; approved it plus a note that index.html may change. Browser QA. | Came from the QA gap in #8. A won daily game survives a reload and is not counted twice. |
+| 22 | Colour-blind mode | game | 1 | 0 | 1 (19 s, 12 turns, $0.11) | about 2 min | merged (PR #30) | Approved v1. Browser QA. | Marks ✓ ★ ✗ and solid, dashed, dotted borders on tiles and keys; the setting is remembered. |
+| 23 | Metrics for the factory | factory | 2 | 0 | 1 (20 s, 7 turns, $0.08) | about 2 min | merged (PR #31) | Comment on v1 (folder, log format). v2 kept runner/ as the folder; approved plus a note. Ran the agent's tests myself (4 pass) and ran the script on the real logs. | The agent cannot run Python (not on the allow-list) and said so. The script's output is the source for the numbers in the report. |
+| 24 | Show denied commands in the pull request | factory | 2 | 0 | 1 (18 s, 7 turns, $0.09) | about 2 min | merged (PR #33) | Comment on v1: n8n writes the PR text, not the runner, and no pytest. Approved v2 plus a note. Ran the 2 tests myself. | Only the runner part is done (`result["denied"]`). Showing it in the PR needs a change to the Collect workflow, which is a hand-imported n8n change. The running runner needs a restart to use it. |
 | | | | | | | | merged / sent back / stuck / dropped | | |
 
 ## Patterns (fill in at the end)
 
-- Where it worked:
-- Where it stopped:
-- Where I had to step in:
-- What the AI step got wrong in specs:
+Totals from `scripts/metrics.py` (2026-12-17): 16 issues, 17 agent runs, $2.12 API-equivalent cost, 488 s of agent time, 15 of 16 issues done on the first run (94 %), 0 stuck. Agent model: Claude Sonnet 5.5 (Claude Code default).
+
+- Where it worked: once the spec was right, the agent finished in 12-63 s with passing tests, every time. Browser QA found no broken feature in a merged PR. The agent was honest about what it had not checked (browser, Python tests, files outside Constraints).
+- Where it stopped: one question (#5), and a good one: my idea order had a gap (no secret word or board colours before the keyboard task). No task got stuck.
+- Where I had to step in: mostly in the AI step. 11 of 16 tasks needed at least one comment on the spec, 4 needed the "approve plus note" step because qwen would not change Constraints (#20, #23, #24) or the hard-mode rule (#9). In QA I found one gap the spec missed (daily replay, #8 → #20) and one false agent summary (#10).
+- What the AI step got wrong in specs: it ignored feedback until the prompt made it binding and put it last (#4 → #6); it kept wrong folder constraints; it could not state the hard-mode rule in 4 rounds; it repeated criteria; it copied the famous game's name and colours unless told not to; it dropped small details from my comments (the share squares in #11).
+- Factory bugs found by running real tasks: Collect's unknown filter operator (#1), two state labels at once (#1), `.env` inline comments in the runner, the duplicate filter missing "ACn:" numbers (#9), and the allow-list denying every compound test command (#8). All fixed in PR #32 or right after.
