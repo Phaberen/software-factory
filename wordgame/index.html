@@ -6,7 +6,7 @@
 <title>Ordjagt</title>
 <style>
   :root { color-scheme: light; --bg: #fff; --fg: #222; --border: #767676; --border-soft: #bbb; --surface: #fff; --accent: #2f6db3; --active-bg: #eef5fc; --locked-bg: #ddd; --key-bg: #d5dbe5; --key-fg: #222; --bar: #3f4a5a; --overlay: rgba(0,0,0,0.5); }
-  :root[data-theme="dark"] { color-scheme: dark; --bg: #14171c; --fg: #e8eaed; --border: #8a93a3; --border-soft: #4a5260; --surface: #232831; --accent: #2f6db3; --active-bg: #1d2a3a; --locked-bg: #2c323d; --key-bg: #3a4150; --key-fg: #e8eaed; --bar: #8d98ab; --overlay: rgba(0,0,0,0.7); }
+  :root[data-theme="dark"] { color-scheme: dark; --bg: #14171c; --fg: #e8eaed; --border: #8a93a3; --border-soft: #4a5260; --surface: #232831; --accent: #2f6db3; --active-bg: #1d2a3a; --locked-bg: #2c323d; --key-bg: #7a8396; --key-fg: #0b0d10; --bar: #8d98ab; --overlay: rgba(0,0,0,0.7); }
   body { background: var(--bg); color: var(--fg); font-family: sans-serif; display: flex; flex-direction: column; align-items: center; }
   #modes { margin-top: 1rem; display: flex; gap: 6px; }
   #modes button { padding: 0.4rem 0.8rem; border: 1px solid var(--border); border-radius: 4px; background: var(--surface); color: var(--fg); cursor: pointer; }
@@ -73,6 +73,8 @@
   .key.correct { background: #1f9e89; color: #fff; }
   .key.present { background: #e8833a; color: #fff; }
   .key.absent { background: #3f4a5a; color: #fff; }
+  /* Dark theme: unused keys are lighter grey with dark text (~5.1:1); absent keys stay slate with dimmed text (~4.8:1). */
+  :root[data-theme="dark"] .key.absent { background: #3f4a5a; color: #b8bfcb; }
   #colourblind { margin-top: 0.5rem; cursor: pointer; }
   .box, .key, #help-panel .sample { position: relative; }
   body.cb .box.correct::after, body.cb .key.correct::after, body.cb .sample.correct::after { content: "\2713"; }
