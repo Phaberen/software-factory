@@ -15,6 +15,7 @@
   .row.locked .box.correct { background: #1f9e89; }
   .row.locked .box.present { background: #e8833a; }
   .row.locked .box.absent { background: #3f4a5a; }
+  #message { min-height: 1.5rem; margin-top: 1rem; font-size: 1.2rem; font-weight: bold; }
   #keyboard { margin: 1.5rem 0; display: flex; flex-direction: column; gap: 6px; align-items: center; }
   .kb-row { display: flex; gap: 6px; }
   .key { min-width: 2.4rem; height: 3.4rem; padding: 0 0.6rem; border: 0; border-radius: 4px;
@@ -27,9 +28,10 @@
 </head>
 <body>
 <div id="board"></div>
+<div id="message" role="status" aria-live="polite"></div>
 <div id="keyboard"></div>
 <script type="module">
-  import { createBoard, typeLetter, deleteLetter, submitGuess, ROWS, COLS } from './src/board.js';
+  import { createBoard, typeLetter, deleteLetter, submitGuess, ROWS, COLS, WON, LOST } from './src/board.js';
   import { scoreGuess } from './src/scoring.js';
   import { WORD_LIST } from './src/words.js';
   import { keyStatuses, KEY_ROWS } from './src/keyboard.js';
@@ -43,7 +45,7 @@
 
   function press(key) {
     if (key === 'BACKSPACE') board = deleteLetter(board);
-    else if (key === 'ENTER') board = submitGuess(board);
+    else if (key === 'ENTER') board = submitGuess(board, answer);
     else board = typeLetter(board, key);
     render();
   }
@@ -62,7 +64,15 @@
       }
       el.append(row);
     }
+    renderMessage();
     renderKeyboard();
+  }
+
+  function renderMessage() {
+    const msg = document.getElementById('message');
+    if (board.status === WON) msg.textContent = 'You win! The word was ' + answer + '.';
+    else if (board.status === LOST) msg.textContent = 'You lose. The word was ' + answer + '.';
+    else msg.textContent = '';
   }
 
   function renderKeyboard() {

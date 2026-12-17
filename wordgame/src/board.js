@@ -3,17 +3,22 @@ import { isValidWord } from './words.js';
 export const ROWS = 6;
 export const COLS = 5;
 
+export const PLAYING = 'playing';
+export const WON = 'won';
+export const LOST = 'lost';
+
 // Pure board state, no DOM. Functions return a new state; they never mutate.
 export function createBoard() {
   return {
     rows: Array.from({ length: ROWS }, () => ''),
     current: 0,
     locked: Array.from({ length: ROWS }, () => false),
+    status: PLAYING,
   };
 }
 
 export function isFinished(board) {
-  return board.current >= ROWS;
+  return board.status === WON || board.status === LOST || board.current >= ROWS;
 }
 
 export function typeLetter(board, ch) {
@@ -40,7 +45,13 @@ export function submitRow(board) {
 
 // Like submitRow, but the row must also be a word in the word list.
 // An invalid or incomplete row returns the board unchanged, so no try is used.
-export function submitGuess(board) {
+// If an answer is given, a correct guess wins and using the 6th try loses.
+export function submitGuess(board, answer) {
   if (isFinished(board) || !isValidWord(board.rows[board.current])) return board;
-  return submitRow(board);
+  const guess = board.rows[board.current];
+  const next = submitRow(board);
+  if (answer === undefined) return next;
+  if (guess.toUpperCase() === String(answer).toUpperCase()) return { ...next, status: WON };
+  if (next.current >= ROWS) return { ...next, status: LOST };
+  return next;
 }
