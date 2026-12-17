@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { dailyKey, saveDaily, loadDaily, pruneDaily } from '../src/daily.js';
+import { dailyKey, saveDaily, loadDaily, loadDailyHinted, pruneDaily } from '../src/daily.js';
 import { createBoard, typeLetter, submitGuess, PLAYING, WON, LOST } from '../src/board.js';
 import { dailyWord } from '../src/modes.js';
 import { WORD_LIST } from '../src/words.js';
@@ -68,6 +68,24 @@ test('bad saved data gives a fresh board', () => {
   assert.deepEqual(loadDaily(s, date, 'en', answer, WORD_LIST), createBoard());
   s.setItem(dailyKey(date, 'en'), JSON.stringify(['ZZZZZ']));
   assert.deepEqual(loadDaily(s, date, 'en', answer, WORD_LIST), createBoard());
+});
+
+test('hint use is saved and restored with the guesses', () => {
+  const s = memStore();
+  const b = play([wrong[0]]);
+  saveDaily(s, date, 'en', b);
+  assert.equal(loadDailyHinted(s, date, 'en'), false);
+  saveDaily(s, date, 'en', b, true);
+  assert.equal(loadDailyHinted(s, date, 'en'), true);
+  assert.deepEqual(loadDaily(s, date, 'en', answer, WORD_LIST), b);
+});
+
+test('old saves (plain array) still load, without a hint', () => {
+  const s = memStore();
+  s.setItem(dailyKey(date, 'en'), JSON.stringify([wrong[0]]));
+  assert.deepEqual(loadDaily(s, date, 'en', answer, WORD_LIST), play([wrong[0]]));
+  assert.equal(loadDailyHinted(s, date, 'en'), false);
+  assert.equal(loadDailyHinted(memStore(), date, 'en'), false);
 });
 
 test('prune removes only older dates', () => {

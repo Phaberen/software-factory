@@ -10,12 +10,32 @@ export function dailyKey(date = new Date(), lang = 'en') {
 
 // Saves the submitted (locked) guesses of a daily board. Finished state is
 // derived from the guesses on load, so nothing else needs storing.
-export function saveDaily(storage, date, lang, board) {
+// Without a hint the save is a plain array of guesses (the old format); after a
+// hint it is { guesses, hinted: true }. loadDaily accepts both.
+export function saveDaily(storage, date, lang, board, hinted = false) {
   try {
     const guesses = board.rows.filter((_, i) => board.locked[i]);
-    storage.setItem(dailyKey(date, lang), JSON.stringify(guesses));
+    storage.setItem(dailyKey(date, lang), JSON.stringify(hinted ? { guesses, hinted: true } : guesses));
   } catch {
     // Storage may be full or blocked; the game still works without it.
+  }
+}
+
+function readSaved(storage, date, lang) {
+  const raw = JSON.parse(storage.getItem(dailyKey(date, lang)));
+  if (Array.isArray(raw)) return { guesses: raw, hinted: false };
+  if (raw && typeof raw === 'object' && Array.isArray(raw.guesses)) {
+    return { guesses: raw.guesses, hinted: raw.hinted === true };
+  }
+  return null;
+}
+
+// True when the Hint button was used in the saved daily game.
+export function loadDailyHinted(storage, date, lang) {
+  try {
+    return readSaved(storage, date, lang)?.hinted === true;
+  } catch {
+    return false;
   }
 }
 
@@ -24,7 +44,8 @@ export function saveDaily(storage, date, lang, board) {
 // won/lost, so a finished game stays finished.
 export function loadDaily(storage, date, lang, answer, list) {
   try {
-    const raw = JSON.parse(storage.getItem(dailyKey(date, lang)));
+    const saved = readSaved(storage, date, lang);
+    const raw = saved?.guesses;
     if (!Array.isArray(raw) || raw.length > ROWS) return createBoard();
     let board = createBoard();
     for (const guess of raw) {

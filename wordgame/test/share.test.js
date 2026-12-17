@@ -45,6 +45,17 @@ test('squares are the same with or without a label', () => {
   assert.deepEqual(shareText(b, 'APPLE', 6, '#17').split('\n').slice(1), shareText(b, 'APPLE').split('\n').slice(1));
 });
 
+test('hard and hint are appended to the first line, in that order', () => {
+  const b = boardWith(['CRANE', 'APPLE'], 'won');
+  const first = (o) => shareText(b, 'APPLE', 6, '#17', o).split('\n')[0];
+  assert.equal(first({}), 'Ordjagt #17 2/6');
+  assert.equal(first({ hard: true }), 'Ordjagt #17 2/6 hard');
+  assert.equal(first({ hint: true }), 'Ordjagt #17 2/6 hint');
+  assert.equal(first({ hard: true, hint: true }), 'Ordjagt #17 2/6 hard hint');
+  const lost = boardWith(['CRANE', 'CRANE', 'CRANE', 'CRANE', 'CRANE', 'CRANE'], 'lost');
+  assert.equal(shareText(lost, 'APPLE', 6, '#17', { hint: true }).split('\n')[0], 'Ordjagt #17 X/6 hint');
+});
+
 test('unlocked rows are ignored', () => {
   const b = boardWith(['CRANE'], 'won');
   b.rows[1] = 'AB';
