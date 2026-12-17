@@ -1,3 +1,5 @@
+import { isValidWord } from './words.js';
+
 export const ROWS = 6;
 export const COLS = 5;
 
@@ -34,4 +36,11 @@ export function submitRow(board) {
   const locked = board.locked.slice();
   locked[board.current] = true;
   return { ...board, locked, current: board.current + 1 };
+}
+
+// Like submitRow, but the row must also be a word in the word list.
+// An invalid or incomplete row returns the board unchanged, so no try is used.
+export function submitGuess(board) {
+  if (isFinished(board) || !isValidWord(board.rows[board.current])) return board;
+  return submitRow(board);
 }
