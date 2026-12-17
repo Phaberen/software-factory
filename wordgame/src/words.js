@@ -8,7 +8,8 @@ about above abuse actor acute admit adopt adult after again agent agree ahead al
 export const WORD_LIST = new Set(WORDS.filter((w) => w.length === COLS));
 
 // True only for a string of exactly 5 letters that is in the word list (case-insensitive).
-export function isValidWord(word) {
-  if (typeof word !== 'string' || word.length !== COLS) return false;
-  return WORD_LIST.has(word.toUpperCase());
+// An alternative list (e.g. the Danish one) can be passed in.
+export function isValidWord(word, list = WORD_LIST) {
+  if (typeof word !== 'string' || [...word].length !== COLS) return false;
+  return list.has(word.toUpperCase());
 }

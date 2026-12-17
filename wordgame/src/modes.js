@@ -1,7 +1,11 @@
 import { WORD_LIST } from './words.js';
 
 // Sorted so selection does not depend on the order words were written in the list.
-const SORTED = [...WORD_LIST].sort();
+const sortedCache = new WeakMap();
+function sorted(list) {
+  if (!sortedCache.has(list)) sortedCache.set(list, [...list].sort());
+  return sortedCache.get(list);
+}
 
 // Calendar date (not time) as YYYY-MM-DD, in the player's local time zone.
 export function dateKey(date = new Date()) {
@@ -20,13 +24,15 @@ function hash(str) {
 }
 
 // Same date -> same word, for every player and every session.
-export function dailyWord(date = new Date()) {
-  return SORTED[hash(dateKey(date)) % SORTED.length];
+// An alternative list (e.g. Danish) can be passed in; default is English.
+export function dailyWord(date = new Date(), list = WORD_LIST) {
+  const words = sorted(list);
+  return words[hash(dateKey(date)) % words.length];
 }
 
 // Random word from the list, never the daily word. rng is injectable for tests.
-export function practiceWord(date = new Date(), rng = Math.random) {
-  const daily = dailyWord(date);
-  const choices = SORTED.filter((w) => w !== daily);
+export function practiceWord(date = new Date(), rng = Math.random, list = WORD_LIST) {
+  const daily = dailyWord(date, list);
+  const choices = sorted(list).filter((w) => w !== daily);
   return choices[Math.floor(rng() * choices.length) % choices.length];
 }
