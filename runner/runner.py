@@ -187,6 +187,44 @@ def run_agent(prompt: str, number: int) -> tuple[str, dict]:
     return data.get("result") or "", meta
 
 
+PYTHON_TEST_DIRS = ("runner", "scripts")  # folders whose changes run "python -m unittest discover"
+PYTHON_TEST_TIMEOUT_S = 120
+NO_TESTS_EXIT_CODE = 5  # unittest (Python 3.12+) exit code when a folder has no tests
+
+
+def python_test_dirs(changed_files: list[str]) -> list[str]:
+    """Which folders' Python tests to run, given the changed file paths (always in PYTHON_TEST_DIRS order)."""
+    return [d for d in PYTHON_TEST_DIRS
+            if any(f.replace("\\", "/").startswith(d + "/") for f in changed_files)]
+
+
+def run_python_tests(folder: str) -> dict:
+    """Run 'python -m unittest discover' in one folder. A timeout counts as a failure."""
+    cwd = WORKDIR / folder
+    if not cwd.is_dir():
+        return {"dir": folder, "passed": True, "timed_out": False, "output": "folder does not exist, skipped"}
+    try:
+        t = subprocess.run([sys.executable, "-m", "unittest", "discover"], cwd=cwd, capture_output=True,
+                           text=True, encoding="utf-8", timeout=PYTHON_TEST_TIMEOUT_S)
+    except subprocess.TimeoutExpired:
+        return {"dir": folder, "passed": False, "timed_out": True,
+                "output": f"Timed out after {PYTHON_TEST_TIMEOUT_S} s"}
+    passed = t.returncode in (0, NO_TESTS_EXIT_CODE)
+    return {"dir": folder, "passed": passed, "timed_out": False, "output": (t.stdout + t.stderr)[-3000:]}
+
+
+def merge_tests(npm_tests: dict | None, python_results: list[dict]) -> dict | None:
+    """Combine npm and Python results into the one 'tests' entry that n8n shows under 'Runner check'."""
+    if not python_results:
+        return npm_tests
+    parts = [f"== npm test ==\n{npm_tests['output']}"] if npm_tests else []
+    for r in python_results:
+        verdict = "TIMEOUT" if r["timed_out"] else ("passed" if r["passed"] else "FAILED")
+        parts.append(f"== python -m unittest discover ({r['dir']}/): {verdict} ==\n{r['output']}")
+    passed = all(r["passed"] for r in python_results) and (npm_tests is None or npm_tests["passed"])
+    return {"passed": passed, "output": "\n\n".join(parts)[-3000:]}
+
+
 def verify(branch: str) -> dict:
     """Advanced: do not trust the agent. Check for a change, run the tests, flag risky files."""
     files, risky = [], []
@@ -204,6 +242,10 @@ def verify(branch: str) -> dict:
         t = subprocess.run([npm, "test"], cwd=test_dir, capture_output=True, text=True,
                            encoding="utf-8", timeout=300)
         result["tests"] = {"passed": t.returncode == 0, "output": (t.stdout + t.stderr)[-3000:]}
+    if VERIFY:
+        python_results = [run_python_tests(d) for d in python_test_dirs(files)]
+        result["python_tests"] = python_results
+        result["tests"] = merge_tests(result["tests"], python_results)
     return result
 
 
