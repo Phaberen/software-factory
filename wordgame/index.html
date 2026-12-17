@@ -65,7 +65,15 @@
   body.cb .row.locked .box.correct { background: #1f9e89; border: 2px solid #fff; outline: 2px solid #1f9e89; }
   body.cb .row.locked .box.present { border: 2px dashed #fff; outline: 2px dashed #e8833a; }
   body.cb .row.locked .box.absent { border: 2px dotted #fff; outline: 2px dotted #3f4a5a; }
-  #help-open { margin-top: 0.5rem; width: 2.2rem; height: 2.2rem; border: 1px solid #999; border-radius: 50%; background: #fff; font-weight: bold; cursor: pointer; }
+  #top-buttons { margin-top: 0.5rem; display: flex; gap: 6px; }
+  #help-open, #settings-open { width: 2.2rem; height: 2.2rem; border: 1px solid #999; border-radius: 50%; background: #fff; font-weight: bold; cursor: pointer; }
+  #settings-overlay { position: fixed; inset: 0; z-index: 1000; background: rgba(0,0,0,0.5); display: flex; align-items: center; justify-content: center; }
+  #settings-overlay[hidden] { display: none; }
+  #settings-panel { background: #fff; box-sizing: border-box; width: 100%; max-width: 20rem; margin: 1rem; padding: 1rem 1.5rem; border-radius: 8px; max-height: 90vh; overflow-y: auto; }
+  #settings-panel h2 { margin-top: 0; }
+  #settings-panel label { display: block; }
+  #settings-panel #lang { margin-top: 0; }
+  #settings-close { margin-top: 1rem; padding: 0.4rem 0.8rem; border: 1px solid #4a90d9; border-radius: 4px; background: #4a90d9; color: #fff; cursor: pointer; }
   #help-overlay { position: fixed; inset: 0; z-index: 1000; background: rgba(0,0,0,0.5); display: flex; align-items: center; justify-content: center; }
   #help-overlay[hidden] { display: none; }
   #help-panel { background: #fff; max-width: 26rem; margin: 1rem; padding: 1rem 1.5rem; border-radius: 8px; max-height: 90vh; overflow-y: auto; }
@@ -85,13 +93,22 @@
   <button type="button" data-mode="practice" aria-pressed="false">Practice</button>
   <button type="button" id="new-practice">New practice word</button>
 </div>
-<div id="lang" role="group" aria-label="Language">
-  <button type="button" data-lang="en" aria-pressed="true">English</button>
-  <button type="button" data-lang="da" aria-pressed="false">Dansk</button>
+<div id="top-buttons">
+  <button type="button" id="help-open" aria-label="How to play">?</button>
+  <button type="button" id="settings-open" aria-label="Settings">&#9881;</button>
 </div>
-<label id="hard"><input type="checkbox" id="hard-mode"> Hard Mode</label>
-<label id="colourblind"><input type="checkbox" id="colourblind-mode"> Colour-blind mode</label>
-<button type="button" id="help-open" aria-label="How to play">?</button>
+<div id="settings-overlay" hidden>
+  <div id="settings-panel" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+    <h2 id="settings-title">Settings</h2>
+    <div id="lang" role="group" aria-label="Language">
+      <button type="button" data-lang="en" aria-pressed="true">English</button>
+      <button type="button" data-lang="da" aria-pressed="false">Dansk</button>
+    </div>
+    <label id="hard"><input type="checkbox" id="hard-mode"> Hard Mode</label>
+    <label id="colourblind"><input type="checkbox" id="colourblind-mode"> Colour-blind mode</label>
+    <button type="button" id="settings-close">Close</button>
+  </div>
+</div>
 <div id="help-overlay" hidden>
   <div id="help-panel" role="dialog" aria-modal="true" aria-labelledby="help-title">
     <h2 id="help-title">How to play</h2>
@@ -379,7 +396,18 @@
   document.getElementById('help-close').addEventListener('click', closeHelp);
   helpOverlay.addEventListener('click', (e) => { if (e.target === helpOverlay) closeHelp(); });
 
+  const settingsOverlay = document.getElementById('settings-overlay');
+  function openSettings() { settingsOverlay.hidden = false; }
+  function closeSettings() { settingsOverlay.hidden = true; }
+  document.getElementById('settings-open').addEventListener('click', (e) => { e.target.blur(); openSettings(); });
+  document.getElementById('settings-close').addEventListener('click', closeSettings);
+  settingsOverlay.addEventListener('click', (e) => { if (e.target === settingsOverlay) closeSettings(); });
+
   document.addEventListener('keydown', (e) => {
+    if (!settingsOverlay.hidden) {
+      if (e.key === 'Escape') closeSettings();
+      return;
+    }
     if (!helpOverlay.hidden) {
       if (e.key === 'Escape') closeHelp();
       return;
