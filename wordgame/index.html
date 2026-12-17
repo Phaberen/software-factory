@@ -28,6 +28,14 @@
   #stats dl { display: grid; grid-template-columns: auto auto; gap: 2px 1rem; margin: 0 0 0.5rem; text-align: left; }
   #stats dt { font-weight: bold; }
   #stats dd { margin: 0; }
+  #stat-tries { width: 16rem; margin: 0.3rem auto 0; }
+  .dist-row { display: flex; align-items: center; gap: 6px; margin-bottom: 3px; }
+  .dist-label { width: 1rem; text-align: right; font-weight: bold; }
+  .dist-track { flex: 1; }
+  .dist-bar { background: #3f4a5a; min-height: 1.1rem; min-width: 2px; }
+  .dist-row.current .dist-bar { background: #1f9e89; }
+  .dist-row.current .dist-label, .dist-row.current .dist-count { color: #1f9e89; }
+  .dist-count { width: 1.5rem; text-align: left; }
   #keyboard { margin: 1.5rem 0; display: flex; flex-direction: column; gap: 6px; align-items: center; }
   .kb-row { display: flex; gap: 6px; }
   .key { min-width: 2.4rem; height: 3.4rem; padding: 0 0.6rem; border: 0; border-radius: 4px;
@@ -106,8 +114,8 @@
     <dt>Current streak</dt><dd id="stat-current">0</dd>
     <dt>Best streak</dt><dd id="stat-best">0</dd>
   </dl>
-  <div>Tries per win:</div>
-  <ol id="stat-tries"></ol>
+  <div>Guess distribution:</div>
+  <div id="stat-tries"></div>
 </div>
 <script type="module">
   import { createBoard, typeLetter, deleteLetter, submitGuess, isFinished, ROWS, COLS, WON, LOST, PLAYING } from './src/board.js';
@@ -121,7 +129,7 @@
   import { shouldShowHelp, markHelpSeen } from './src/help.js';
   import { loadColourBlind, saveColourBlind } from './src/colourblind.js';
   import { saveDaily, loadDaily, pruneDaily } from './src/daily.js';
-  import { loadStats, saveStats, recordGameForMode, winPercentage } from './src/stats.js';
+  import { loadStats, saveStats, recordGameForMode, winPercentage, guessDistribution } from './src/stats.js';
 
   function storage() {
     try { return window.localStorage; } catch { return null; }
@@ -135,10 +143,24 @@
     document.getElementById('stat-best').textContent = stats.bestStreak;
     const list = document.getElementById('stat-tries');
     list.replaceChildren();
-    for (const t of stats.winTries) {
-      const li = document.createElement('li');
-      li.textContent = t + (t === 1 ? ' try' : ' tries');
-      list.append(li);
+    const mine = board && board.status === WON ? board.current : null;
+    for (const d of guessDistribution(stats.winTries)) {
+      const row = document.createElement('div');
+      row.className = 'dist-row' + (d.tries === mine ? ' current' : '');
+      const label = document.createElement('span');
+      label.className = 'dist-label';
+      label.textContent = d.tries;
+      const track = document.createElement('div');
+      track.className = 'dist-track';
+      const bar = document.createElement('div');
+      bar.className = 'dist-bar';
+      bar.style.width = d.percent + '%';
+      const num = document.createElement('span');
+      num.className = 'dist-count';
+      num.textContent = d.count;
+      track.append(bar);
+      row.append(label, track, num);
+      list.append(row);
     }
   }
 
@@ -232,6 +254,7 @@
     }
     renderMessage();
     renderKeyboard();
+    renderStats();
     document.getElementById('share').hidden = board.status === PLAYING;
     document.getElementById('hint').hidden = board.current === 0 || isFinished(board);
   }
