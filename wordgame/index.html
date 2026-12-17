@@ -24,6 +24,8 @@
   .row.locked .box.present { background: #e8833a; }
   .row.locked .box.absent { background: #3f4a5a; }
   #message { min-height: 1.5rem; margin-top: 1rem; font-size: 1.2rem; font-weight: bold; }
+  #countdown { margin-top: 0.5rem; font-weight: bold; }
+  #countdown[hidden] { display: none; }
   #stats { margin: 1rem 0; text-align: center; }
   #stats dl { display: grid; grid-template-columns: auto auto; gap: 2px 1rem; margin: 0 0 0.5rem; text-align: left; }
   #stats dt { font-weight: bold; }
@@ -103,6 +105,7 @@
 </div>
 <div id="board"></div>
 <div id="message" role="status" aria-live="polite"></div>
+<div id="countdown" hidden></div>
 <button type="button" id="hint" hidden>Hint</button>
 <button type="button" id="share" hidden>Share result</button>
 <div id="keyboard"></div>
@@ -129,6 +132,7 @@
   import { shouldShowHelp, markHelpSeen } from './src/help.js';
   import { loadColourBlind, saveColourBlind } from './src/colourblind.js';
   import { saveDaily, loadDaily, pruneDaily } from './src/daily.js';
+  import { msUntilNextDay, formatCountdown } from './src/countdown.js';
   import { loadStats, saveStats, recordGameForMode, winPercentage, guessDistribution } from './src/stats.js';
 
   function storage() {
@@ -257,6 +261,25 @@
     renderStats();
     document.getElementById('share').hidden = board.status === PLAYING;
     document.getElementById('hint').hidden = board.current === 0 || isFinished(board);
+    updateCountdownTimer();
+  }
+
+  // Countdown runs only while the daily game is finished (not in practice mode).
+  let countdownTimer = null;
+  function tickCountdown() {
+    document.getElementById('countdown').textContent = formatCountdown(msUntilNextDay(new Date()));
+  }
+  function updateCountdownTimer() {
+    const box = document.getElementById('countdown');
+    const active = mode === 'daily' && isFinished(board);
+    box.hidden = !active;
+    if (active && countdownTimer === null) {
+      tickCountdown();
+      countdownTimer = setInterval(tickCountdown, 1000);
+    } else if (!active && countdownTimer !== null) {
+      clearInterval(countdownTimer);
+      countdownTimer = null;
+    }
   }
 
   document.getElementById('hint').addEventListener('click', (e) => {
