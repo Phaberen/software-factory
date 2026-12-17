@@ -35,6 +35,15 @@
   .key.correct { background: #1f9e89; color: #fff; }
   .key.present { background: #e8833a; color: #fff; }
   .key.absent { background: #3f4a5a; color: #fff; }
+  #colourblind { margin-top: 0.5rem; cursor: pointer; }
+  .box, .key, #help-panel .sample { position: relative; }
+  body.cb .box.correct::after, body.cb .key.correct::after, body.cb .sample.correct::after { content: "\2713"; }
+  body.cb .box.present::after, body.cb .key.present::after, body.cb .sample.present::after { content: "\2605"; }
+  body.cb .box.absent::after, body.cb .key.absent::after, body.cb .sample.absent::after { content: "\2717"; }
+  body.cb .box::after, body.cb .key::after, body.cb .sample::after { position: absolute; top: 1px; right: 3px; font-size: 0.7rem; line-height: 1; }
+  body.cb .row.locked .box.correct { background: #1f9e89; border: 2px solid #fff; outline: 2px solid #1f9e89; }
+  body.cb .row.locked .box.present { border: 2px dashed #fff; outline: 2px dashed #e8833a; }
+  body.cb .row.locked .box.absent { border: 2px dotted #fff; outline: 2px dotted #3f4a5a; }
   #help-open { margin-top: 0.5rem; width: 2.2rem; height: 2.2rem; border: 1px solid #999; border-radius: 50%; background: #fff; font-weight: bold; cursor: pointer; }
   #help-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.5); display: flex; align-items: center; justify-content: center; }
   #help-overlay[hidden] { display: none; }
@@ -60,6 +69,7 @@
   <button type="button" data-lang="da" aria-pressed="false">Dansk</button>
 </div>
 <label id="hard"><input type="checkbox" id="hard-mode"> Hard Mode</label>
+<label id="colourblind"><input type="checkbox" id="colourblind-mode"> Colour-blind mode</label>
 <button type="button" id="help-open" aria-label="How to play">?</button>
 <div id="help-overlay" hidden>
   <div id="help-panel" role="dialog" aria-modal="true" aria-labelledby="help-title">
@@ -98,6 +108,7 @@
   import { shareText } from './src/share.js';
   import { suggestHint } from './src/hint.js';
   import { shouldShowHelp, markHelpSeen } from './src/help.js';
+  import { loadColourBlind, saveColourBlind } from './src/colourblind.js';
   import { saveDaily, loadDaily, pruneDaily } from './src/daily.js';
   import { loadStats, saveStats, recordGame, winPercentage } from './src/stats.js';
 
@@ -276,6 +287,19 @@
     if (e.key === 'Backspace') press('BACKSPACE');
     else if (e.key === 'Enter') { e.preventDefault(); press('ENTER'); }
     else if (e.key.length === 1) press(e.key);
+  });
+
+  const cbBox = document.getElementById('colourblind-mode');
+  function applyColourBlind(on) {
+    cbBox.checked = on;
+    document.body.classList.toggle('cb', on);
+  }
+  { const s = storage(); applyColourBlind(s ? loadColourBlind(s) : false); }
+  cbBox.addEventListener('change', () => {
+    applyColourBlind(cbBox.checked);
+    const s = storage();
+    if (s) saveColourBlind(s, cbBox.checked);
+    cbBox.blur();
   });
 
   renderStats();
