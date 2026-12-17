@@ -1,4 +1,5 @@
 import { isValidWord } from './words.js';
+import { scoreGuess, CORRECT, PRESENT } from './scoring.js';
 
 export const ROWS = 6;
 export const COLS = 5;
@@ -48,12 +49,30 @@ export function submitRow(board) {
   return { ...board, locked, current: board.current + 1 };
 }
 
+// Hard mode: against every earlier locked guess, a letter scored correct must be
+// in the same spot, and a letter scored present must appear somewhere. New
+// letters are always allowed.
+export function followsHardMode(board, guess, answer) {
+  const g = String(guess).toUpperCase();
+  for (let r = 0; r < board.current; r++) {
+    if (!board.locked[r]) continue;
+    const prev = board.rows[r];
+    const scores = scoreGuess(prev, answer);
+    for (let i = 0; i < prev.length; i++) {
+      if (scores[i] === CORRECT && g[i] !== prev[i]) return false;
+      if (scores[i] === PRESENT && !g.includes(prev[i])) return false;
+    }
+  }
+  return true;
+}
+
 // Like submitRow, but the row must also be a word in the word list.
 // An invalid or incomplete row returns the board unchanged, so no try is used.
 // If an answer is given, a correct guess wins and using the 6th try loses.
-export function submitGuess(board, answer, list) {
+export function submitGuess(board, answer, list, hardMode = false) {
   if (isFinished(board) || !isValidWord(board.rows[board.current], list)) return board;
   const guess = board.rows[board.current];
+  if (hardMode && answer !== undefined && !followsHardMode(board, guess, answer)) return board;
   const next = submitRow(board);
   if (answer === undefined) return next;
   if (guess.toUpperCase() === String(answer).toUpperCase()) return { ...next, status: WON };
