@@ -51,6 +51,7 @@
 <label id="hard"><input type="checkbox" id="hard-mode"> Hard Mode</label>
 <div id="board"></div>
 <div id="message" role="status" aria-live="polite"></div>
+<button type="button" id="hint" hidden>Hint</button>
 <button type="button" id="share" hidden>Share result</button>
 <div id="keyboard"></div>
 <div id="stats">
@@ -72,6 +73,7 @@
   import { WORD_LIST } from './src/words.js';
   import { DANISH_WORD_LIST } from './src/words-da.js';
   import { shareText } from './src/share.js';
+  import { suggestHint } from './src/hint.js';
   import { loadStats, saveStats, recordGame, winPercentage } from './src/stats.js';
 
   function storage() {
@@ -178,7 +180,14 @@
     renderMessage();
     renderKeyboard();
     document.getElementById('share').hidden = board.status === PLAYING;
+    document.getElementById('hint').hidden = board.current === 0 || isFinished(board);
   }
+
+  document.getElementById('hint').addEventListener('click', (e) => {
+    e.target.blur();
+    const word = suggestHint(board, answer, lists[lang]);
+    flash(word ? 'Try ' + word + ' (fits all the clues so far).' : 'No hint available.');
+  });
 
   document.getElementById('share').addEventListener('click', async (e) => {
     e.target.blur();
