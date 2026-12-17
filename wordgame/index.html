@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Ordjagt</title>
 <style>
   body { font-family: sans-serif; display: flex; flex-direction: column; align-items: center; }
@@ -32,6 +33,16 @@
   .key { min-width: 2.4rem; height: 3.4rem; padding: 0 0.6rem; border: 0; border-radius: 4px;
          background: #d5dbe5; color: #222; font-size: 1rem; font-weight: bold; cursor: pointer; }
   .key.wide { min-width: 4.2rem; font-size: 0.8rem; }
+  @media (max-width: 400px) {
+    body { margin: 0; width: 100%; overflow-x: hidden; }
+    #board { width: 100%; box-sizing: border-box; padding: 0 2px; }
+    .row { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; padding: 2px; }
+    .box { height: auto; aspect-ratio: 1; font-size: 1.6rem; }
+    #keyboard { width: 100%; align-items: stretch; gap: 4px; }
+    .kb-row { width: 100%; gap: 1px; }
+    .key { flex: 1 1 0; min-width: 28px; padding: 0; height: 3rem; font-size: 0.9rem; }
+    .key.wide { flex: 1.5 1 0; min-width: 28px; font-size: 0.5rem; overflow: hidden; }
+  }
   .key.correct { background: #1f9e89; color: #fff; }
   .key.present { background: #e8833a; color: #fff; }
   .key.absent { background: #3f4a5a; color: #fff; }
