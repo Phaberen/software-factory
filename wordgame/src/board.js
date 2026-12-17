@@ -1,4 +1,4 @@
-import { isValidWord } from './words.js';
+import { isValidWord, WORD_LIST, GUESS_LIST_EN } from './words.js';
 import { scoreGuess, CORRECT, PRESENT } from './scoring.js';
 
 export const ROWS = 6;
@@ -70,7 +70,10 @@ export function followsHardMode(board, guess, answer) {
 // An invalid or incomplete row returns the board unchanged, so no try is used.
 // If an answer is given, a correct guess wins and using the 6th try loses.
 export function submitGuess(board, answer, list, hardMode = false) {
-  if (isFinished(board) || !isValidWord(board.rows[board.current], list)) return board;
+  // English mode (the common list, or no list) accepts the large guess list too.
+  // Answers, practice words and hints still use the list passed in by the caller.
+  const guessList = list === undefined || list === WORD_LIST ? GUESS_LIST_EN : list;
+  if (isFinished(board) || !isValidWord(board.rows[board.current], guessList)) return board;
   const guess = board.rows[board.current];
   if (hardMode && answer !== undefined && !followsHardMode(board, guess, answer)) return board;
   const next = submitRow(board);
