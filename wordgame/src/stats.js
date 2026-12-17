@@ -18,6 +18,11 @@ export function recordGame(stats, won, tries) {
   return next;
 }
 
+// Only daily games count: any other mode returns the same stats object untouched.
+export function recordGameForMode(stats, mode, won, tries) {
+  return mode === 'daily' ? recordGame(stats, won, tries) : stats;
+}
+
 // (wins / played) * 100, rounded to a whole number. 0 when nothing was played.
 export function winPercentage(stats) {
   return stats.played === 0 ? 0 : Math.round((stats.wins / stats.played) * 100);
