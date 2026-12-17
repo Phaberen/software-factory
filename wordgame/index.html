@@ -190,6 +190,7 @@
 
   function setMode(next) {
     mode = next;
+    cancelReveal();
     answer = mode === 'daily' ? dailyWord(new Date(), lists[lang]) : practiceWord(new Date(), Math.random, lists[lang]);
     const s = storage();
     // Only the daily game is saved; restoring never touches the statistics.
@@ -222,6 +223,7 @@
   const kb = document.getElementById('keyboard');
 
   function press(key) {
+    if (reveal) return; // input waits until the row has finished turning
     const before = board;
     if (key === 'BACKSPACE') board = deleteLetter(board);
     else if (key === 'ENTER') {
@@ -241,7 +243,37 @@
       if (s) saveStats(s, stats);
       renderStats();
     }
+    const submitted = key === 'ENTER' && board.current > before.current;
+    if (submitted && !prefersReducedMotion()) startReveal(before.current);
     render();
+    if (reveal) stepReveal();
+  }
+
+  // Tiles of a freshly submitted row turn one at a time, left to right.
+  // Restored games and reduced-motion users never get a reveal.
+  const REVEAL_DELAY_MS = 250;
+  let reveal = null; // { row, shown, timer }
+  function prefersReducedMotion() {
+    return typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  }
+  function startReveal(row) {
+    cancelReveal();
+    reveal = { row, shown: 0, timer: null };
+  }
+  function cancelReveal() {
+    if (reveal && reveal.timer !== null) clearTimeout(reveal.timer);
+    reveal = null;
+  }
+  function stepReveal() {
+    if (!reveal) return;
+    if (reveal.shown >= COLS) { // last tile has finished: keyboard and message follow
+      reveal = null;
+      render();
+      return;
+    }
+    reveal.shown++;
+    render();
+    reveal.timer = setTimeout(stepReveal, REVEAL_DELAY_MS);
   }
 
   function render() {
@@ -250,9 +282,11 @@
       const row = document.createElement('div');
       row.className = 'row' + (r === board.current && !isFinished(board) ? ' active' : '') + (board.locked[r] ? ' locked' : '');
       const scores = board.locked[r] ? scoreGuess(board.rows[r], answer) : [];
+      const revealing = reveal && reveal.row === r;
       for (let c = 0; c < COLS; c++) {
         const box = document.createElement('div');
-        box.className = 'box' + (scores[c] ? ' ' + scores[c] : '');
+        const colour = scores[c] && !(revealing && c >= reveal.shown) ? scores[c] : '';
+        box.className = 'box' + (colour ? ' ' + colour : '');
         box.textContent = board.rows[r][c] ?? '';
         row.append(box);
       }
@@ -307,13 +341,16 @@
 
   function renderMessage() {
     const msg = document.getElementById('message');
-    if (board.status === WON) msg.textContent = 'You win! The word was ' + answer + '.';
+    if (reveal) msg.textContent = '';
+    else if (board.status === WON) msg.textContent = 'You win! The word was ' + answer + '.';
     else if (board.status === LOST) msg.textContent = 'You lose. The word was ' + answer + '.';
     else msg.textContent = '';
   }
 
   function renderKeyboard() {
-    const status = keyStatuses(board, answer);
+    // While a row is still turning, the keyboard keeps its old colours.
+    const shownBoard = reveal ? { ...board, locked: board.locked.map((l, i) => l && i !== reveal.row) } : board;
+    const status = keyStatuses(shownBoard, answer);
     kb.replaceChildren();
     for (const keys of keyRows(lang)) {
       const row = document.createElement('div');
