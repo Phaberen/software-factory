@@ -141,6 +141,19 @@ def kill_tree(proc: subprocess.Popen) -> None:
         os.killpg(proc.pid, signal.SIGKILL)
 
 
+MAX_DENIED_LISTED = 5
+
+
+def summarize_denials(data: dict) -> dict:
+    """Count the tool calls the allow-list denied; list the first few, in the order denied."""
+    denials = data.get("permission_denials") or []
+    listed = []
+    for d in denials[:MAX_DENIED_LISTED]:
+        tool_input = d.get("tool_input") or {}
+        listed.append(str(tool_input.get("command") or tool_input.get("file_path") or d.get("tool_name", "")))
+    return {"count": len(denials), "first": listed}
+
+
 def run_agent(prompt: str, number: int) -> tuple[str, dict]:
     """Start Claude Code headless in the work clone. Returns (final text, metadata)."""
     claude = shutil.which("claude")
@@ -170,6 +183,7 @@ def run_agent(prompt: str, number: int) -> tuple[str, dict]:
     except json.JSONDecodeError:
         return out + err, {"exit_code": proc.returncode}
     meta = {k: data.get(k) for k in ("total_cost_usd", "num_turns", "duration_ms", "is_error")}
+    meta["denied"] = summarize_denials(data)
     return data.get("result") or "", meta
 
 
@@ -202,6 +216,7 @@ def run_task(task: dict) -> dict:
         prompt = build_prompt(number, title, task.get("spec", ""), task.get("feedback", ""))
         log(f"#{number}: agent started on {branch}")
         text, meta = run_agent(prompt, number)
+        result["denied"] = meta.pop("denied", {"count": 0, "first": []})
         result["agent"] = meta
         if meta.get("timeout"):
             result.update(status="stuck", reason=f"The agent ran longer than {TIMEOUT_S // 60} minutes and was stopped.")
