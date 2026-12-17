@@ -146,6 +146,7 @@
   import { createBoard, typeLetter, deleteLetter, submitGuess, isFinished, ROWS, COLS, WON, LOST, PLAYING } from './src/board.js';
   import { scoreGuess } from './src/scoring.js';
   import { tileLabel, announceGuess } from './src/announce.js';
+  import { createNotice } from './src/notice.js';
   import { dailyWord, practiceWord } from './src/modes.js';
   import { keyStatuses, keyRows } from './src/keyboard.js';
   import { WORD_LIST } from './src/words.js';
@@ -203,10 +204,9 @@
     hardBox.blur();
   });
   function flash(text) {
-    const msg = document.getElementById('message');
-    msg.textContent = text;
-    setTimeout(() => { if (msg.textContent === text) renderMessage(); }, 2000);
+    notice.show(text); // kept in state so render() does not wipe it
   }
+  const notice = createNotice(() => renderMessage());
   let mode = 'daily';
   let lang = 'en';
   const lists = { en: WORD_LIST, da: DANISH_WORD_LIST };
@@ -214,6 +214,7 @@
 
   function setMode(next) {
     mode = next;
+    notice.clear();
     cancelReveal();
     answer = mode === 'daily' ? dailyWord(new Date(), lists[lang]) : practiceWord(new Date(), Math.random, lists[lang]);
     const s = storage();
@@ -379,7 +380,7 @@
     const ending = board.status === WON ? 'You win! The word was ' + answer + '.'
       : board.status === LOST ? 'You lose. The word was ' + answer + '.' : '';
     if (reveal) msg.textContent = '';
-    else msg.textContent = [announcement, ending].filter(Boolean).join(' ');
+    else msg.textContent = notice.text || [announcement, ending].filter(Boolean).join(' ');
   }
 
   function renderKeyboard() {
