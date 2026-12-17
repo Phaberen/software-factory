@@ -11,38 +11,84 @@
   .box { height: 3.5rem; display: flex; align-items: center; justify-content: center;
          border: 2px solid #bbb; font-size: 2rem; font-weight: bold; }
   .row.locked .box { background: #ddd; border-color: #999; }
+  .row.locked .box.correct, .row.locked .box.present, .row.locked .box.absent { color: #fff; border-color: transparent; }
+  .row.locked .box.correct { background: #1f9e89; }
+  .row.locked .box.present { background: #e8833a; }
+  .row.locked .box.absent { background: #3f4a5a; }
+  #keyboard { margin: 1.5rem 0; display: flex; flex-direction: column; gap: 6px; align-items: center; }
+  .kb-row { display: flex; gap: 6px; }
+  .key { min-width: 2.4rem; height: 3.4rem; padding: 0 0.6rem; border: 0; border-radius: 4px;
+         background: #d5dbe5; color: #222; font-size: 1rem; font-weight: bold; cursor: pointer; }
+  .key.wide { min-width: 4.2rem; font-size: 0.8rem; }
+  .key.correct { background: #1f9e89; color: #fff; }
+  .key.present { background: #e8833a; color: #fff; }
+  .key.absent { background: #3f4a5a; color: #fff; }
 </style>
 </head>
 <body>
 <div id="board"></div>
+<div id="keyboard"></div>
 <script type="module">
-  import { createBoard, typeLetter, deleteLetter, submitRow, ROWS, COLS } from './src/board.js';
+  import { createBoard, typeLetter, deleteLetter, submitGuess, ROWS, COLS } from './src/board.js';
+  import { scoreGuess } from './src/scoring.js';
+  import { WORD_LIST } from './src/words.js';
+  import { keyStatuses, KEY_ROWS } from './src/keyboard.js';
 
   let board = createBoard();
+  // Temporary: task #7 replaces this with the daily word and practice mode.
+  const words = [...WORD_LIST];
+  const answer = words[Math.floor(Math.random() * words.length)];
   const el = document.getElementById('board');
+  const kb = document.getElementById('keyboard');
+
+  function press(key) {
+    if (key === 'BACKSPACE') board = deleteLetter(board);
+    else if (key === 'ENTER') board = submitGuess(board);
+    else board = typeLetter(board, key);
+    render();
+  }
 
   function render() {
     el.replaceChildren();
     for (let r = 0; r < ROWS; r++) {
       const row = document.createElement('div');
       row.className = 'row' + (r === board.current ? ' active' : '') + (board.locked[r] ? ' locked' : '');
+      const scores = board.locked[r] ? scoreGuess(board.rows[r], answer) : [];
       for (let c = 0; c < COLS; c++) {
         const box = document.createElement('div');
-        box.className = 'box';
+        box.className = 'box' + (scores[c] ? ' ' + scores[c] : '');
         box.textContent = board.rows[r][c] ?? '';
         row.append(box);
       }
       el.append(row);
     }
+    renderKeyboard();
+  }
+
+  function renderKeyboard() {
+    const status = keyStatuses(board, answer);
+    kb.replaceChildren();
+    for (const keys of KEY_ROWS) {
+      const row = document.createElement('div');
+      row.className = 'kb-row';
+      for (const k of keys) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'key' + (k.length > 1 ? ' wide' : '') + (status[k] ? ' ' + status[k] : '');
+        btn.textContent = k === 'BACKSPACE' ? '⌫' : k === 'ENTER' ? 'Enter' : k;
+        btn.setAttribute('aria-label', k === 'BACKSPACE' ? 'Backspace' : k === 'ENTER' ? 'Enter' : k);
+        btn.addEventListener('click', () => { btn.blur(); press(k); });
+        row.append(btn);
+      }
+      kb.append(row);
+    }
   }
 
   document.addEventListener('keydown', (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
-    if (e.key === 'Backspace') board = deleteLetter(board);
-    else if (e.key === 'Enter') board = submitRow(board);
-    else if (e.key.length === 1) board = typeLetter(board, e.key);
-    else return;
-    render();
+    if (e.key === 'Backspace') press('BACKSPACE');
+    else if (e.key === 'Enter') { e.preventDefault(); press('ENTER'); }
+    else if (e.key.length === 1) press(e.key);
   });
 
   render();
