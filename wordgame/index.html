@@ -11,6 +11,7 @@
   #lang { margin-top: 0.5rem; display: flex; gap: 6px; }
   #lang button { padding: 0.4rem 0.8rem; border: 1px solid #999; border-radius: 4px; background: #fff; cursor: pointer; }
   #lang button[aria-pressed="true"] { background: #4a90d9; color: #fff; border-color: #4a90d9; }
+  #hard { margin-top: 0.5rem; cursor: pointer; }
   #board { display: grid; gap: 6px; margin-top: 2rem; }
   .row { display: grid; grid-template-columns: repeat(5, 3.5rem); gap: 6px; padding: 4px; border: 2px solid transparent; }
   .row.active { border-color: #4a90d9; background: #eef5fc; }
@@ -46,6 +47,7 @@
   <button type="button" data-lang="en" aria-pressed="true">English</button>
   <button type="button" data-lang="da" aria-pressed="false">Dansk</button>
 </div>
+<label id="hard"><input type="checkbox" id="hard-mode"> Hard Mode</label>
 <div id="board"></div>
 <div id="message" role="status" aria-live="polite"></div>
 <div id="keyboard"></div>
@@ -61,7 +63,7 @@
   <ol id="stat-tries"></ol>
 </div>
 <script type="module">
-  import { createBoard, typeLetter, deleteLetter, submitGuess, ROWS, COLS, WON, LOST, PLAYING } from './src/board.js';
+  import { createBoard, typeLetter, deleteLetter, submitGuess, isFinished, ROWS, COLS, WON, LOST, PLAYING } from './src/board.js';
   import { scoreGuess } from './src/scoring.js';
   import { dailyWord, practiceWord } from './src/modes.js';
   import { keyStatuses, keyRows } from './src/keyboard.js';
@@ -89,6 +91,19 @@
   }
 
   let board = createBoard();
+  let hardMode = false;
+  const hardBox = document.getElementById('hard-mode');
+  hardBox.addEventListener('change', () => {
+    // Switching on mid-game would be unfair to judge retroactively, so only allow before the first guess.
+    if (board.current > 0 && !isFinished(board)) { hardBox.checked = hardMode; flash('Hard Mode can only change before your first guess.'); return; }
+    hardMode = hardBox.checked;
+    hardBox.blur();
+  });
+  function flash(text) {
+    const msg = document.getElementById('message');
+    msg.textContent = text;
+    setTimeout(() => { if (msg.textContent === text) renderMessage(); }, 2000);
+  }
   let mode = 'daily';
   let lang = 'en';
   const lists = { en: WORD_LIST, da: DANISH_WORD_LIST };
@@ -127,7 +142,12 @@
   function press(key) {
     const before = board;
     if (key === 'BACKSPACE') board = deleteLetter(board);
-    else if (key === 'ENTER') board = submitGuess(board, answer, lists[lang]);
+    else if (key === 'ENTER') {
+      board = submitGuess(board, answer, lists[lang], hardMode);
+      if (board === before && !isFinished(board) && board.rows[board.current].length === COLS) {
+        flash(hardMode ? 'Not a valid word, or it breaks Hard Mode.' : 'Not in word list.');
+      }
+    }
     else board = typeLetter(board, key, lang);
     if (board.status !== PLAYING && before.status === PLAYING) {
       stats = recordGame(stats, board.status === WON, board.current);
