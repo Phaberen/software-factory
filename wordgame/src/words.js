@@ -1,3 +1,5 @@
+import { GUESSES_EN } from './data/guesses-en.js';
+
 const COLS = 5; // word length; kept local to avoid a circular import with board.js
 
 // Valid guesses: real 5-letter English words (stored upper case).
@@ -6,6 +8,13 @@ about above abuse actor acute admit adopt adult after again agent agree ahead al
 `.trim().split(/\s+/).map((w) => w.toUpperCase());
 
 export const WORD_LIST = new Set(WORDS.filter((w) => w.length === COLS));
+
+// English guesses: the common list plus the large guess list. Never use this
+// for answers, practice words or hints; those stay on WORD_LIST.
+export const GUESS_LIST_EN = new Set([
+  ...WORD_LIST,
+  ...GUESSES_EN.trim().split(/\s+/).map((w) => w.toUpperCase()).filter((w) => w.length === COLS),
+]);
 
 // True only for a string of exactly 5 letters that is in the word list (case-insensitive).
 // An alternative list (e.g. the Danish one) can be passed in.
