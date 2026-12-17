@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Word game</title>
+<title>Ordjagt</title>
 <style>
   body { font-family: sans-serif; display: flex; flex-direction: column; align-items: center; }
   #modes { margin-top: 1rem; display: flex; gap: 6px; }
@@ -38,6 +38,7 @@
 </style>
 </head>
 <body>
+<h1 id="title">Ordjagt</h1>
 <div id="modes" role="group" aria-label="Game mode">
   <button type="button" data-mode="daily" aria-pressed="true">Daily</button>
   <button type="button" data-mode="practice" aria-pressed="false">Practice</button>
@@ -50,6 +51,7 @@
 <label id="hard"><input type="checkbox" id="hard-mode"> Hard Mode</label>
 <div id="board"></div>
 <div id="message" role="status" aria-live="polite"></div>
+<button type="button" id="share" hidden>Share result</button>
 <div id="keyboard"></div>
 <div id="stats">
   <h2>Statistics</h2>
@@ -69,6 +71,7 @@
   import { keyStatuses, keyRows } from './src/keyboard.js';
   import { WORD_LIST } from './src/words.js';
   import { DANISH_WORD_LIST } from './src/words-da.js';
+  import { shareText } from './src/share.js';
   import { loadStats, saveStats, recordGame, winPercentage } from './src/stats.js';
 
   function storage() {
@@ -174,7 +177,18 @@
     }
     renderMessage();
     renderKeyboard();
+    document.getElementById('share').hidden = board.status === PLAYING;
   }
+
+  document.getElementById('share').addEventListener('click', async (e) => {
+    e.target.blur();
+    try {
+      await navigator.clipboard.writeText(shareText(board, answer, ROWS));
+      flash('Result copied to clipboard.');
+    } catch {
+      flash('Could not copy the result.');
+    }
+  });
 
   function renderMessage() {
     const msg = document.getElementById('message');
