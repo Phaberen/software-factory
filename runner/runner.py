@@ -42,6 +42,7 @@ def load_env(path: Path) -> None:
         line = line.strip()
         if line and not line.startswith("#") and "=" in line:
             key, value = line.split("=", 1)
+            value = re.split(r"\s+#", value, maxsplit=1)[0]  # drop an inline comment, as compose does
             os.environ.setdefault(key.strip(), value.strip().strip('"'))
 
 
@@ -51,7 +52,14 @@ HOST = os.environ.get("RUNNER_HOST", "127.0.0.1")
 PORT = int(os.environ.get("RUNNER_PORT", "8765"))
 TOKEN = os.environ.get("RUNNER_TOKEN", "")
 TIMEOUT_S = int(os.environ.get("RUNNER_TIMEOUT_MIN", "30")) * 60
-WORKDIR = Path(os.environ.get("RUNNER_WORKDIR", ROOT / "runner" / "work" / "repo"))
+# The clone lives outside this repo (and any folder with a CLAUDE.md above it), so the headless
+# agent does not pick up ancestor CLAUDE.md files.
+WORK_ROOT = Path.home() / "factory-work"
+WORKDIR = Path(os.environ.get("RUNNER_WORKDIR", WORK_ROOT / "software-factory"))
+# With a token from `claude setup-token`, the agent gets its own config dir, so the user's
+# ~/.claude/CLAUDE.md, settings and plugins do not load either. Without it, the agent shares them.
+AGENT_TOKEN = os.environ.get("CLAUDE_CODE_OAUTH_TOKEN", "")
+AGENT_CONFIG_DIR = Path(os.environ.get("AGENT_CONFIG_DIR", WORK_ROOT / "claude-config"))
 STATE = ROOT / "runner" / "state" / "results.json"
 LOGS = ROOT / "runner" / "state" / "logs"
 VERIFY = os.environ.get("RUNNER_VERIFY", "1") == "1"
@@ -143,7 +151,11 @@ def run_agent(prompt: str, number: int) -> tuple[str, dict]:
     if os.environ.get("AGENT_MODEL"):
         cmd += ["--model", os.environ["AGENT_MODEL"]]
     kwargs = {"start_new_session": True} if os.name != "nt" else {}
-    proc = subprocess.Popen(cmd, cwd=WORKDIR, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+    env = os.environ.copy()
+    if AGENT_TOKEN:
+        AGENT_CONFIG_DIR.mkdir(parents=True, exist_ok=True)
+        env["CLAUDE_CONFIG_DIR"] = str(AGENT_CONFIG_DIR)
+    proc = subprocess.Popen(cmd, cwd=WORKDIR, env=env, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                             stderr=subprocess.PIPE, text=True, encoding="utf-8", **kwargs)
     try:
         out, err = proc.communicate(prompt, timeout=TIMEOUT_S)
@@ -309,6 +321,9 @@ def serve() -> None:
     if not TOKEN:
         sys.exit("Set RUNNER_TOKEN in .env first (n8n sends it as a Bearer token).")
     log(f"listening on http://{HOST}:{PORT}  workdir={WORKDIR}  timeout={TIMEOUT_S // 60} min")
+    if not AGENT_TOKEN:
+        log("warning: no CLAUDE_CODE_OAUTH_TOKEN in .env, so the agent loads your own ~/.claude "
+            "(global CLAUDE.md, settings). Run `claude setup-token` and add the token to .env.")
     ThreadingHTTPServer((HOST, PORT), Handler).serve_forever()
 
 

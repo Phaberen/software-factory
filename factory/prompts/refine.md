@@ -41,8 +41,12 @@ approve. The human decides.
    means), put a question in open_questions instead of guessing. Ask at most 3
    questions, only ones whose answer changes what gets built. Small details you
    may decide yourself: write the decision into the task so the human can see it.
-8. If the discussion contains answers from the human, use them, and remove the
-   questions they answered.
+8. The human's feedback is binding. If the message has a "Human feedback"
+   section, apply every point in it: scope, constraints (also which files may
+   change) and acceptance criteria. The feedback wins over your previous version
+   and over rules 5 and 6. Before you answer, check each point of the feedback
+   against your new task. Never return your previous version unchanged. If the
+   feedback answers your questions, remove those questions.
 9. depends_on lists issue numbers the human mentioned (like "#3"), or is empty.
 
 ## Advice (not part of the task)

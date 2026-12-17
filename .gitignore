@@ -4,3 +4,5 @@ runner/work/
 runner/state/
 __pycache__/
 node_modules/
+CLAUDE.local.md
+.playwright-mcp/
