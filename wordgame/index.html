@@ -168,6 +168,7 @@
   import { loadTheme, saveTheme, resolveTheme } from './src/theme.js';
   import { saveDaily, loadDaily, loadDailyHinted, pruneDaily } from './src/daily.js';
   import { msUntilNextDay, formatCountdown } from './src/countdown.js';
+  import { isNewDay } from './src/newday.js';
   import { loadStats, saveStats, recordGameForMode, winPercentage, guessDistribution } from './src/stats.js';
 
   function storage() {
@@ -220,13 +221,25 @@
   let mode = 'daily';
   let lang = 'en';
   const lists = { en: WORD_LIST, da: DANISH_WORD_LIST };
-  let answer = dailyWord(new Date(), lists[lang]);
+  let dailyDate = new Date(); // the date the daily word was last loaded for
+  let answer = dailyWord(dailyDate, lists[lang]);
+
+  // At midnight, load the new day's word in daily mode. A practice game is left
+  // alone; the next switch to daily mode loads the new day. Statistics are untouched.
+  setInterval(() => {
+    if (mode === 'daily' && isNewDay(dailyDate, new Date())) {
+      const s = storage();
+      if (s) pruneDaily(s);
+      setMode('daily');
+    }
+  }, 1000);
 
   function setMode(next) {
     mode = next;
     notice.clear();
     cancelReveal();
-    answer = mode === 'daily' ? dailyWord(new Date(), lists[lang]) : practiceWord(new Date(), Math.random, lists[lang]);
+    dailyDate = new Date();
+    answer = mode === 'daily' ? dailyWord(dailyDate, lists[lang]) : practiceWord(new Date(), Math.random, lists[lang]);
     const s = storage();
     // Only the daily game is saved; restoring never touches the statistics.
     board = mode === 'daily' && s ? loadDaily(s, new Date(), lang, answer, lists[lang]) : createBoard();
