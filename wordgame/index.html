@@ -56,6 +56,16 @@
     .kb-row { width: 100%; gap: 1px; }
     .key { flex: 1 1 0; min-width: 28px; padding: 0; height: 3rem; font-size: 0.9rem; }
     .key.wide { flex: 1.5 1 0; min-width: 28px; font-size: 0.5rem; overflow: hidden; }
+    /* Fit header, board and keyboard in one phone screen (360x740): board width follows viewport height */
+    #title { font-size: 1.3rem; margin: 0.3rem 0; }
+    #modes { margin-top: 0; }
+    #lang, #hard, #colourblind { margin-top: 0.2rem; }
+    #modes button { padding: 0.25rem 0.8rem; }
+    #board { width: min(100%, calc((100vh - 24rem) * 5 / 6)); width: min(100%, calc((100dvh - 24rem) * 5 / 6)); margin: 0.4rem auto 0; }
+    #message { min-height: 1.3rem; margin-top: 0.3rem; font-size: 1.05rem; }
+    #countdown { margin-top: 0.2rem; }
+    #keyboard { margin: 0.4rem 0; }
+    .key { height: 2.6rem; }
   }
   .key.correct { background: #1f9e89; color: #fff; }
   .key.present { background: #e8833a; color: #fff; }
