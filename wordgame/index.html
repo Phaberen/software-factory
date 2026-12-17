@@ -45,7 +45,7 @@
   body.cb .row.locked .box.present { border: 2px dashed #fff; outline: 2px dashed #e8833a; }
   body.cb .row.locked .box.absent { border: 2px dotted #fff; outline: 2px dotted #3f4a5a; }
   #help-open { margin-top: 0.5rem; width: 2.2rem; height: 2.2rem; border: 1px solid #999; border-radius: 50%; background: #fff; font-weight: bold; cursor: pointer; }
-  #help-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.5); display: flex; align-items: center; justify-content: center; }
+  #help-overlay { position: fixed; inset: 0; z-index: 1000; background: rgba(0,0,0,0.5); display: flex; align-items: center; justify-content: center; }
   #help-overlay[hidden] { display: none; }
   #help-panel { background: #fff; max-width: 26rem; margin: 1rem; padding: 1rem 1.5rem; border-radius: 8px; max-height: 90vh; overflow-y: auto; }
   #help-panel h2 { margin-top: 0; }
