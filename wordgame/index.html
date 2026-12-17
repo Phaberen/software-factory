@@ -127,7 +127,7 @@
   import { keyStatuses, keyRows } from './src/keyboard.js';
   import { WORD_LIST } from './src/words.js';
   import { DANISH_WORD_LIST } from './src/words-da.js';
-  import { shareText } from './src/share.js';
+  import { shareText, shareLabel } from './src/share.js';
   import { suggestHint } from './src/hint.js';
   import { shouldShowHelp, markHelpSeen } from './src/help.js';
   import { loadColourBlind, saveColourBlind } from './src/colourblind.js';
@@ -291,7 +291,7 @@
   document.getElementById('share').addEventListener('click', async (e) => {
     e.target.blur();
     try {
-      await navigator.clipboard.writeText(shareText(board, answer, ROWS));
+      await navigator.clipboard.writeText(shareText(board, answer, ROWS, shareLabel(mode, new Date())));
       flash('Result copied to clipboard.');
     } catch {
       flash('Could not copy the result.');
