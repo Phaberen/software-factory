@@ -12,10 +12,17 @@ export function dailyKey(date = new Date(), lang = 'en') {
 // derived from the guesses on load, so nothing else needs storing.
 // Without a hint the save is a plain array of guesses (the old format); after a
 // hint it is { guesses, hinted: true }. loadDaily accepts both.
-export function saveDaily(storage, date, lang, board, hinted = false) {
+// `hard` (Hard Mode on at the first guess) is stored the same way, as hard: true.
+export function saveDaily(storage, date, lang, board, hinted = false, hard = false) {
   try {
     const guesses = board.rows.filter((_, i) => board.locked[i]);
-    storage.setItem(dailyKey(date, lang), JSON.stringify(hinted ? { guesses, hinted: true } : guesses));
+    let data = guesses;
+    if (hinted || hard) {
+      data = { guesses };
+      if (hinted) data.hinted = true;
+      if (hard) data.hard = true;
+    }
+    storage.setItem(dailyKey(date, lang), JSON.stringify(data));
   } catch {
     // Storage may be full or blocked; the game still works without it.
   }
@@ -23,11 +30,20 @@ export function saveDaily(storage, date, lang, board, hinted = false) {
 
 function readSaved(storage, date, lang) {
   const raw = JSON.parse(storage.getItem(dailyKey(date, lang)));
-  if (Array.isArray(raw)) return { guesses: raw, hinted: false };
+  if (Array.isArray(raw)) return { guesses: raw, hinted: false, hard: false };
   if (raw && typeof raw === 'object' && Array.isArray(raw.guesses)) {
-    return { guesses: raw.guesses, hinted: raw.hinted === true };
+    return { guesses: raw.guesses, hinted: raw.hinted === true, hard: raw.hard === true };
   }
   return null;
+}
+
+// True when the saved daily game was started in Hard Mode.
+export function loadDailyHard(storage, date, lang) {
+  try {
+    return readSaved(storage, date, lang)?.hard === true;
+  } catch {
+    return false;
+  }
 }
 
 // True when the Hint button was used in the saved daily game.

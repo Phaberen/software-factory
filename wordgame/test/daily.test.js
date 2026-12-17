@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { dailyKey, saveDaily, loadDaily, loadDailyHinted, pruneDaily } from '../src/daily.js';
+import { dailyKey, saveDaily, loadDaily, loadDailyHinted, loadDailyHard, pruneDaily } from '../src/daily.js';
 import { createBoard, typeLetter, submitGuess, PLAYING, WON, LOST } from '../src/board.js';
 import { dailyWord } from '../src/modes.js';
 import { WORD_LIST } from '../src/words.js';
@@ -86,6 +86,30 @@ test('old saves (plain array) still load, without a hint', () => {
   assert.deepEqual(loadDaily(s, date, 'en', answer, WORD_LIST), play([wrong[0]]));
   assert.equal(loadDailyHinted(s, date, 'en'), false);
   assert.equal(loadDailyHinted(memStore(), date, 'en'), false);
+});
+
+test('hard mode flag is saved, restored, and keeps the hint flag', () => {
+  const s = memStore();
+  const b = play([wrong[0]]);
+  saveDaily(s, date, 'en', b, false, true);
+  assert.equal(loadDailyHard(s, date, 'en'), true);
+  assert.equal(loadDailyHinted(s, date, 'en'), false);
+  assert.deepEqual(loadDaily(s, date, 'en', answer, WORD_LIST), b);
+  saveDaily(s, date, 'en', b, true, true);
+  assert.equal(loadDailyHard(s, date, 'en'), true);
+  assert.equal(loadDailyHinted(s, date, 'en'), true);
+  saveDaily(s, date, 'en', b, true, false);
+  assert.equal(loadDailyHard(s, date, 'en'), false);
+});
+
+test('old saves load as not hard', () => {
+  const s = memStore();
+  s.setItem(dailyKey(date, 'en'), JSON.stringify([wrong[0]]));
+  assert.equal(loadDailyHard(s, date, 'en'), false);
+  s.setItem(dailyKey(date, 'en'), JSON.stringify({ guesses: [wrong[0]], hinted: true }));
+  assert.equal(loadDailyHard(s, date, 'en'), false);
+  assert.equal(loadDailyHinted(s, date, 'en'), true);
+  assert.equal(loadDailyHard(memStore(), date, 'en'), false);
 });
 
 test('prune removes only older dates', () => {

@@ -169,7 +169,7 @@
   import { shouldShowHelp, markHelpSeen } from './src/help.js';
   import { loadColourBlind, saveColourBlind } from './src/colourblind.js';
   import { loadTheme, saveTheme, resolveTheme } from './src/theme.js';
-  import { saveDaily, loadDaily, loadDailyHinted, pruneDaily } from './src/daily.js';
+  import { saveDaily, loadDaily, loadDailyHinted, loadDailyHard, pruneDaily } from './src/daily.js';
   import { msUntilNextDay, formatCountdown } from './src/countdown.js';
   import { isNewDay } from './src/newday.js';
   import { loadStats, saveStats, recordGameForMode, winPercentage, guessDistribution } from './src/stats.js';
@@ -210,6 +210,7 @@
   let board = createBoard();
   let hardMode = false;
   let hinted = false; // Hint button used at least once in the current game
+  let playedHard = false; // Hard Mode was on at the first guess of the current game
   const hardBox = document.getElementById('hard-mode');
   hardBox.addEventListener('change', () => {
     // Switching on mid-game would be unfair to judge retroactively, so only allow before the first guess.
@@ -247,6 +248,7 @@
     // Only the daily game is saved; restoring never touches the statistics.
     board = mode === 'daily' && s ? loadDaily(s, new Date(), lang, answer, lists[lang]) : createBoard();
     hinted = mode === 'daily' && s ? loadDailyHinted(s, new Date(), lang) : false;
+    playedHard = mode === 'daily' && s ? loadDailyHard(s, new Date(), lang) : false;
     for (const b of document.querySelectorAll('#modes button')) {
       b.setAttribute('aria-pressed', String(b.dataset.mode === mode));
     }
@@ -296,9 +298,10 @@
       }
     }
     else board = typeLetter(board, key, lang);
+    if (before.current === 0 && board.current > 0) playedHard = hardMode; // fixed at the first guess
     if (mode === 'daily' && board !== before) {
       const s = storage();
-      if (s) saveDaily(s, new Date(), lang, board, hinted);
+      if (s) saveDaily(s, new Date(), lang, board, hinted, playedHard);
     }
     if (mode === 'daily' && board.status !== PLAYING && before.status === PLAYING) {
       stats = recordGameForMode(stats, mode, board.status === WON, board.current);
@@ -399,7 +402,7 @@
     hinted = true;
     if (mode === 'daily') {
       const s = storage();
-      if (s) saveDaily(s, new Date(), lang, board, hinted);
+      if (s) saveDaily(s, new Date(), lang, board, hinted, playedHard);
     }
     flash(word ? 'Try ' + word + ' (fits all the clues so far).' : 'No hint available.');
   });
@@ -407,7 +410,7 @@
   document.getElementById('share').addEventListener('click', async (e) => {
     e.target.blur();
     try {
-      await navigator.clipboard.writeText(shareText(board, answer, ROWS, shareLabel(mode, new Date()), { hard: hardMode, hint: hinted }));
+      await navigator.clipboard.writeText(shareText(board, answer, ROWS, shareLabel(mode, new Date()), { hard: playedHard, hint: hinted }));
       flash('Result copied to clipboard.');
     } catch {
       flash('Could not copy the result.');
