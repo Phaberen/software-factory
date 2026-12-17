@@ -21,8 +21,13 @@ export function isFinished(board) {
   return board.status === WON || board.status === LOST || board.current >= ROWS;
 }
 
-export function typeLetter(board, ch) {
-  if (isFinished(board) || typeof ch !== 'string' || !/^[a-zA-Z]$/.test(ch)) return board;
+const EN_LETTER = /^[a-zA-Z]$/;
+const DA_LETTER = /^[a-zA-ZæøåÆØÅ]$/;
+
+// lang is 'en' (default) or 'da'; Danish also accepts æ, ø and å.
+export function typeLetter(board, ch, lang = 'en') {
+  const re = lang === 'da' ? DA_LETTER : EN_LETTER;
+  if (isFinished(board) || typeof ch !== 'string' || !re.test(ch)) return board;
   if (board.rows[board.current].length >= COLS) return board;
   const rows = board.rows.slice();
   rows[board.current] += ch.toUpperCase();
@@ -46,8 +51,8 @@ export function submitRow(board) {
 // Like submitRow, but the row must also be a word in the word list.
 // An invalid or incomplete row returns the board unchanged, so no try is used.
 // If an answer is given, a correct guess wins and using the 6th try loses.
-export function submitGuess(board, answer) {
-  if (isFinished(board) || !isValidWord(board.rows[board.current])) return board;
+export function submitGuess(board, answer, list) {
+  if (isFinished(board) || !isValidWord(board.rows[board.current], list)) return board;
   const guess = board.rows[board.current];
   const next = submitRow(board);
   if (answer === undefined) return next;

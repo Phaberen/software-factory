@@ -8,6 +8,9 @@
   #modes { margin-top: 1rem; display: flex; gap: 6px; }
   #modes button { padding: 0.4rem 0.8rem; border: 1px solid #999; border-radius: 4px; background: #fff; cursor: pointer; }
   #modes button[aria-pressed="true"] { background: #4a90d9; color: #fff; border-color: #4a90d9; }
+  #lang { margin-top: 0.5rem; display: flex; gap: 6px; }
+  #lang button { padding: 0.4rem 0.8rem; border: 1px solid #999; border-radius: 4px; background: #fff; cursor: pointer; }
+  #lang button[aria-pressed="true"] { background: #4a90d9; color: #fff; border-color: #4a90d9; }
   #board { display: grid; gap: 6px; margin-top: 2rem; }
   .row { display: grid; grid-template-columns: repeat(5, 3.5rem); gap: 6px; padding: 4px; border: 2px solid transparent; }
   .row.active { border-color: #4a90d9; background: #eef5fc; }
@@ -39,6 +42,10 @@
   <button type="button" data-mode="practice" aria-pressed="false">Practice</button>
   <button type="button" id="new-practice">New practice word</button>
 </div>
+<div id="lang" role="group" aria-label="Language">
+  <button type="button" data-lang="en" aria-pressed="true">English</button>
+  <button type="button" data-lang="da" aria-pressed="false">Dansk</button>
+</div>
 <div id="board"></div>
 <div id="message" role="status" aria-live="polite"></div>
 <div id="keyboard"></div>
@@ -57,7 +64,9 @@
   import { createBoard, typeLetter, deleteLetter, submitGuess, ROWS, COLS, WON, LOST, PLAYING } from './src/board.js';
   import { scoreGuess } from './src/scoring.js';
   import { dailyWord, practiceWord } from './src/modes.js';
-  import { keyStatuses, KEY_ROWS } from './src/keyboard.js';
+  import { keyStatuses, keyRows } from './src/keyboard.js';
+  import { WORD_LIST } from './src/words.js';
+  import { DANISH_WORD_LIST } from './src/words-da.js';
   import { loadStats, saveStats, recordGame, winPercentage } from './src/stats.js';
 
   function storage() {
@@ -81,16 +90,29 @@
 
   let board = createBoard();
   let mode = 'daily';
-  let answer = dailyWord();
+  let lang = 'en';
+  const lists = { en: WORD_LIST, da: DANISH_WORD_LIST };
+  let answer = dailyWord(new Date(), lists[lang]);
 
   function setMode(next) {
     mode = next;
-    answer = mode === 'daily' ? dailyWord() : practiceWord();
+    answer = mode === 'daily' ? dailyWord(new Date(), lists[lang]) : practiceWord(new Date(), Math.random, lists[lang]);
     board = createBoard();
     for (const b of document.querySelectorAll('#modes button')) {
       b.setAttribute('aria-pressed', String(b.dataset.mode === mode));
     }
     render();
+  }
+  function setLang(next) {
+    lang = next;
+    document.documentElement.lang = lang;
+    for (const b of document.querySelectorAll('#lang button')) {
+      b.setAttribute('aria-pressed', String(b.dataset.lang === lang));
+    }
+    setMode(mode);
+  }
+  for (const b of document.querySelectorAll('#lang button')) {
+    b.addEventListener('click', () => { b.blur(); setLang(b.dataset.lang); });
   }
   for (const b of document.querySelectorAll('#modes button')) {
     b.addEventListener('click', () => { b.blur(); setMode(b.dataset.mode); });
@@ -105,8 +127,8 @@
   function press(key) {
     const before = board;
     if (key === 'BACKSPACE') board = deleteLetter(board);
-    else if (key === 'ENTER') board = submitGuess(board, answer);
-    else board = typeLetter(board, key);
+    else if (key === 'ENTER') board = submitGuess(board, answer, lists[lang]);
+    else board = typeLetter(board, key, lang);
     if (board.status !== PLAYING && before.status === PLAYING) {
       stats = recordGame(stats, board.status === WON, board.current);
       const s = storage();
@@ -144,7 +166,7 @@
   function renderKeyboard() {
     const status = keyStatuses(board, answer);
     kb.replaceChildren();
-    for (const keys of KEY_ROWS) {
+    for (const keys of keyRows(lang)) {
       const row = document.createElement('div');
       row.className = 'kb-row';
       for (const k of keys) {

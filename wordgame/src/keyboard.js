@@ -14,6 +14,17 @@ export const KEY_ROWS = [
   ['ENTER', 'Z', 'X', 'C', 'V', 'B', 'N', 'M', 'BACKSPACE'],
 ];
 
+// Danish layout: Æ Ø Å go after P, L and M-row end, as on a Danish keyboard (Å after P, Æ Ø after L).
+export const DANISH_KEY_ROWS = [
+  ['Q', 'W', 'E', 'R', 'T', 'Y', 'U', 'I', 'O', 'P', 'Å'],
+  ['A', 'S', 'D', 'F', 'G', 'H', 'J', 'K', 'L', 'Æ', 'Ø'],
+  ['ENTER', 'Z', 'X', 'C', 'V', 'B', 'N', 'M', 'BACKSPACE'],
+];
+
+export function keyRows(lang = 'en') {
+  return lang === 'da' ? DANISH_KEY_ROWS : KEY_ROWS;
+}
+
 const RANK = { [ABSENT]: 1, [PRESENT]: 2, [CORRECT]: 3 };
 
 // Best result found so far for each guessed letter, across all locked rows.
