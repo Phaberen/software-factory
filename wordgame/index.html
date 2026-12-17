@@ -5,20 +5,24 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Ordjagt</title>
 <style>
-  body { font-family: sans-serif; display: flex; flex-direction: column; align-items: center; }
+  :root { color-scheme: light; --bg: #fff; --fg: #222; --border: #767676; --border-soft: #bbb; --surface: #fff; --accent: #2f6db3; --active-bg: #eef5fc; --locked-bg: #ddd; --key-bg: #d5dbe5; --key-fg: #222; --bar: #3f4a5a; --overlay: rgba(0,0,0,0.5); }
+  :root[data-theme="dark"] { color-scheme: dark; --bg: #14171c; --fg: #e8eaed; --border: #8a93a3; --border-soft: #4a5260; --surface: #232831; --accent: #2f6db3; --active-bg: #1d2a3a; --locked-bg: #2c323d; --key-bg: #3a4150; --key-fg: #e8eaed; --bar: #8d98ab; --overlay: rgba(0,0,0,0.7); }
+  body { background: var(--bg); color: var(--fg); font-family: sans-serif; display: flex; flex-direction: column; align-items: center; }
   #modes { margin-top: 1rem; display: flex; gap: 6px; }
-  #modes button { padding: 0.4rem 0.8rem; border: 1px solid #999; border-radius: 4px; background: #fff; cursor: pointer; }
-  #modes button[aria-pressed="true"] { background: #4a90d9; color: #fff; border-color: #4a90d9; }
+  #modes button { padding: 0.4rem 0.8rem; border: 1px solid var(--border); border-radius: 4px; background: var(--surface); color: var(--fg); cursor: pointer; }
+  #modes button[aria-pressed="true"] { background: var(--accent); color: #fff; border-color: var(--accent); }
   #lang { margin-top: 0.5rem; display: flex; gap: 6px; }
-  #lang button { padding: 0.4rem 0.8rem; border: 1px solid #999; border-radius: 4px; background: #fff; cursor: pointer; }
-  #lang button[aria-pressed="true"] { background: #4a90d9; color: #fff; border-color: #4a90d9; }
+  #lang button { padding: 0.4rem 0.8rem; border: 1px solid var(--border); border-radius: 4px; background: var(--surface); color: var(--fg); cursor: pointer; }
+  #lang button[aria-pressed="true"] { background: var(--accent); color: #fff; border-color: var(--accent); }
+  #hint, #share { padding: 0.4rem 0.8rem; border: 1px solid var(--border); border-radius: 4px; background: var(--surface); color: var(--fg); cursor: pointer; }
+  #hint[hidden], #share[hidden] { display: none; }
   #hard { margin-top: 0.5rem; cursor: pointer; }
   #board { display: grid; gap: 6px; margin-top: 2rem; }
   .row { display: grid; grid-template-columns: repeat(5, 3.5rem); gap: 6px; padding: 4px; border: 2px solid transparent; }
-  .row.active { border-color: #4a90d9; background: #eef5fc; }
+  .row.active { border-color: var(--accent); background: var(--active-bg); }
   .box { height: 3.5rem; display: flex; align-items: center; justify-content: center;
-         border: 2px solid #bbb; font-size: 2rem; font-weight: bold; }
-  .row.locked .box { background: #ddd; border-color: #999; }
+         border: 2px solid var(--border-soft); font-size: 2rem; font-weight: bold; }
+  .row.locked .box { background: var(--locked-bg); border-color: var(--border); }
   .row.locked .box.correct, .row.locked .box.present, .row.locked .box.absent { color: #fff; border-color: transparent; }
   .row.locked .box.correct { background: #1f9e89; }
   .row.locked .box.present { background: #e8833a; }
@@ -34,14 +38,14 @@
   .dist-row { display: flex; align-items: center; gap: 6px; margin-bottom: 3px; }
   .dist-label { width: 1rem; text-align: right; font-weight: bold; }
   .dist-track { flex: 1; }
-  .dist-bar { background: #3f4a5a; min-height: 1.1rem; min-width: 2px; }
+  .dist-bar { background: var(--bar); min-height: 1.1rem; min-width: 2px; }
   .dist-row.current .dist-bar { background: #1f9e89; }
   .dist-row.current .dist-label, .dist-row.current .dist-count { color: #1f9e89; }
   .dist-count { width: 1.5rem; text-align: left; }
   #keyboard { margin: 1.5rem 0; display: flex; flex-direction: column; gap: 6px; align-items: center; }
   .kb-row { display: flex; gap: 6px; }
   .key { min-width: 2.4rem; height: 3.4rem; padding: 0 0.6rem; border: 0; border-radius: 4px;
-         background: #d5dbe5; color: #222; font-size: 1rem; font-weight: bold; cursor: pointer; }
+         background: var(--key-bg); color: var(--key-fg); font-size: 1rem; font-weight: bold; cursor: pointer; }
   .key.wide { min-width: 4.2rem; font-size: 0.8rem; }
   @media (max-width: 400px) {
     body { margin: 0; width: 100%; overflow-x: hidden; }
@@ -66,24 +70,24 @@
   body.cb .row.locked .box.present { border: 2px dashed #fff; outline: 2px dashed #e8833a; }
   body.cb .row.locked .box.absent { border: 2px dotted #fff; outline: 2px dotted #3f4a5a; }
   #top-buttons { margin-top: 0.5rem; display: flex; gap: 6px; }
-  #help-open, #settings-open { width: 2.2rem; height: 2.2rem; border: 1px solid #999; border-radius: 50%; background: #fff; font-weight: bold; cursor: pointer; }
-  #settings-overlay { position: fixed; inset: 0; z-index: 1000; background: rgba(0,0,0,0.5); display: flex; align-items: center; justify-content: center; }
+  #help-open, #settings-open { width: 2.2rem; height: 2.2rem; border: 1px solid var(--border); border-radius: 50%; background: var(--surface); color: var(--fg); font-weight: bold; cursor: pointer; }
+  #settings-overlay { position: fixed; inset: 0; z-index: 1000; background: var(--overlay); display: flex; align-items: center; justify-content: center; }
   #settings-overlay[hidden] { display: none; }
-  #settings-panel { background: #fff; box-sizing: border-box; width: 100%; max-width: 20rem; margin: 1rem; padding: 1rem 1.5rem; border-radius: 8px; max-height: 90vh; overflow-y: auto; }
+  #settings-panel { background: var(--surface); color: var(--fg); box-sizing: border-box; width: 100%; max-width: 20rem; margin: 1rem; padding: 1rem 1.5rem; border-radius: 8px; max-height: 90vh; overflow-y: auto; }
   #settings-panel h2 { margin-top: 0; }
   #settings-panel label { display: block; }
   #settings-panel #lang { margin-top: 0; }
-  #settings-close { margin-top: 1rem; padding: 0.4rem 0.8rem; border: 1px solid #4a90d9; border-radius: 4px; background: #4a90d9; color: #fff; cursor: pointer; }
-  #help-overlay { position: fixed; inset: 0; z-index: 1000; background: rgba(0,0,0,0.5); display: flex; align-items: center; justify-content: center; }
+  #settings-close { margin-top: 1rem; padding: 0.4rem 0.8rem; border: 1px solid var(--accent); border-radius: 4px; background: var(--accent); color: #fff; cursor: pointer; }
+  #help-overlay { position: fixed; inset: 0; z-index: 1000; background: var(--overlay); display: flex; align-items: center; justify-content: center; }
   #help-overlay[hidden] { display: none; }
-  #help-panel { background: #fff; max-width: 26rem; margin: 1rem; padding: 1rem 1.5rem; border-radius: 8px; max-height: 90vh; overflow-y: auto; }
+  #help-panel { background: var(--surface); color: var(--fg); max-width: 26rem; margin: 1rem; padding: 1rem 1.5rem; border-radius: 8px; max-height: 90vh; overflow-y: auto; }
   #help-panel h2 { margin-top: 0; }
   #help-panel .sample { display: inline-flex; align-items: center; justify-content: center; width: 2rem; height: 2rem;
          border: 2px solid transparent; font-weight: bold; color: #fff; vertical-align: middle; margin-right: 0.4rem; }
   #help-panel .sample.correct { background: #1f9e89; }
   #help-panel .sample.present { background: #e8833a; }
   #help-panel .sample.absent { background: #3f4a5a; }
-  #help-close { padding: 0.4rem 0.8rem; border: 1px solid #4a90d9; border-radius: 4px; background: #4a90d9; color: #fff; cursor: pointer; }
+  #help-close { padding: 0.4rem 0.8rem; border: 1px solid var(--accent); border-radius: 4px; background: var(--accent); color: #fff; cursor: pointer; }
 </style>
 </head>
 <body>
@@ -106,6 +110,7 @@
     </div>
     <label id="hard"><input type="checkbox" id="hard-mode"> Hard Mode</label>
     <label id="colourblind"><input type="checkbox" id="colourblind-mode"> Colour-blind mode</label>
+    <label id="dark"><input type="checkbox" id="dark-theme"> Dark theme</label>
     <button type="button" id="settings-close">Close</button>
   </div>
 </div>
@@ -148,6 +153,7 @@
   import { suggestHint } from './src/hint.js';
   import { shouldShowHelp, markHelpSeen } from './src/help.js';
   import { loadColourBlind, saveColourBlind } from './src/colourblind.js';
+  import { loadTheme, saveTheme, resolveTheme } from './src/theme.js';
   import { saveDaily, loadDaily, loadDailyHinted, pruneDaily } from './src/daily.js';
   import { msUntilNextDay, formatCountdown } from './src/countdown.js';
   import { loadStats, saveStats, recordGameForMode, winPercentage, guessDistribution } from './src/stats.js';
@@ -429,6 +435,24 @@
     const s = storage();
     if (s) saveColourBlind(s, cbBox.checked);
     cbBox.blur();
+  });
+
+  // Dark theme: a saved choice wins; with none saved the system preference is followed live.
+  const darkBox = document.getElementById('dark-theme');
+  const systemDark = typeof window.matchMedia === 'function' ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+  function applyTheme() {
+    const s = storage();
+    const theme = resolveTheme(s ? loadTheme(s) : null, !!(systemDark && systemDark.matches));
+    document.documentElement.dataset.theme = theme;
+    darkBox.checked = theme === 'dark';
+  }
+  applyTheme();
+  if (systemDark && systemDark.addEventListener) systemDark.addEventListener('change', applyTheme);
+  darkBox.addEventListener('change', () => {
+    const s = storage();
+    if (s) saveTheme(s, darkBox.checked ? 'dark' : 'light');
+    document.documentElement.dataset.theme = darkBox.checked ? 'dark' : 'light';
+    darkBox.blur();
   });
 
   renderStats();
