@@ -121,7 +121,7 @@
   import { shouldShowHelp, markHelpSeen } from './src/help.js';
   import { loadColourBlind, saveColourBlind } from './src/colourblind.js';
   import { saveDaily, loadDaily, pruneDaily } from './src/daily.js';
-  import { loadStats, saveStats, recordGame, winPercentage } from './src/stats.js';
+  import { loadStats, saveStats, recordGameForMode, winPercentage } from './src/stats.js';
 
   function storage() {
     try { return window.localStorage; } catch { return null; }
@@ -207,8 +207,8 @@
       const s = storage();
       if (s) saveDaily(s, new Date(), lang, board);
     }
-    if (board.status !== PLAYING && before.status === PLAYING) {
-      stats = recordGame(stats, board.status === WON, board.current);
+    if (mode === 'daily' && board.status !== PLAYING && before.status === PLAYING) {
+      stats = recordGameForMode(stats, mode, board.status === WON, board.current);
       const s = storage();
       if (s) saveStats(s, stats);
       renderStats();
