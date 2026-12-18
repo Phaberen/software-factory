@@ -1,6 +1,6 @@
 # Software factory: report
 
-*AI-agenter og automatisering, EK, fall 2026. [Name]*
+*AI-agenter og automatisering, EK, fall 2026. Magnus Faber*
 Repository: https://github.com/Phaberen/software-factory (public)
 
 ## 1. Architecture, agent and model
