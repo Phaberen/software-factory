@@ -5,10 +5,8 @@ Repository: https://github.com/Phaberen/software-factory (public)
 
 ## 1. Architecture, agent and model
 
-The factory turns a short idea in a GitHub issue into a pull request that I
-review. A local AI step writes the specification, and I approve it. A coding
-agent builds the task on its own branch. I test the result and merge it. The
-factory builds a word-guessing game, *Ordjagt*, in `wordgame/`.
+The factory turns a short idea in a GitHub issue into a pull request (PR) that I
+review. It builds a word-guessing game, *Ordjagt*, in `wordgame/`.
 
 ```mermaid
 flowchart LR
@@ -26,21 +24,13 @@ flowchart LR
   R -- "push issue-N" --> GH
 ```
 
-- **GitHub** holds all the state. The label is the state, the comments hold the
-  specification and the questions, and the pull request is the result. A
-  restart of n8n loses nothing.
-- **n8n** is the orchestrator. GitHub cannot call my laptop, so four workflows
-  read the board every minute: *Refine*, *Start a task*, *Track PRs* and
-  *Collect results*. In each workflow, one *Decide* Code node holds the rules,
-  and plain HTTP nodes do the actions.
-- **The runner** (`runner/runner.py`, Python standard library) does what n8n
-  cannot do. It checks out `issue-N`, starts the agent and checks the work. Then
-  it commits and pushes. It stops the agent after 30 minutes.
-- **The coding agent** is Claude Code in headless mode (`claude -p`). It ends
-  each run with `STATUS: DONE`, `QUESTION` or `STUCK`.
-
-Bot comments have a hidden marker (`<!-- factory -->`). The factory and I use
-the same GitHub account, so n8n uses the marker to find its own comments.
+| Part | Job |
+|---|---|
+| GitHub | Holds all the state: label = state, comments = spec and questions, PR = result |
+| n8n | Reads the board every minute and moves each task to its next state |
+| Runner | Checks out `issue-N`, starts the agent, checks the work, pushes |
+| Claude Code | Builds the task and ends with `DONE`, `QUESTION` or `STUCK` |
+| qwen3:8b | Writes the specification from my idea |
 
 ```mermaid
 stateDiagram-v2
@@ -59,162 +49,182 @@ stateDiagram-v2
   Done --> [*]
 ```
 
-**Why these models.** Claude Code already has file editing, tests and a
-permission system. So I built a system around an agent, not a new agent. All
-runs used Claude Sonnet 5.5. A run took 26 seconds and 13 turns on average. The
-total price was $4.82 at API prices, approximately $0.12 per run. My
-subscription paid, so this number is a price, not a bill. The agent cannot see
-the page in a browser, and its sign-in token expires. The AI step uses
-**qwen3:8b** in Ollama. It is free and private, and it needs approximately 15 s
-for each specification. It is also the weakest part of the factory (section 4).
+**Choice of models**
+
+| | Claude Code (Sonnet 5.5) | qwen3:8b (Ollama) |
+|---|---|---|
+| Why | Has file editing, tests and permissions. I build around an agent, not a new agent | Free, private, runs on my laptop |
+| Speed | 26 s and 13 turns per run on average | About 15 s per spec (90 s cold) |
+| Cost | $4.82 for 39 runs at API prices (my subscription paid) | $0 |
+| Limits | Cannot see the page in a browser. Its token expires | Weak at following feedback (section 4) |
 
 ## 2. Specification template and AI step
 
-**The template** (`factory/spec-template.md`) has the same sections for each
-task:
+**Template** (`factory/spec-template.md`):
 
-- **Task** and **Why**. *Why* helps the agent to make small choices correctly.
-- **In scope / Out of scope**. This stops extra work that I must review.
-- **Constraints**: the folders that the agent may change, and no new
-  dependencies. This keeps the diff small.
-- **Depends on**: the order of the tasks.
-- **Acceptance criteria** (AC1, AC2 ...). Each criterion can pass or fail. The
-  agent writes tests for them, and I check them in QA.
-- **How to test** and **Open questions**. The AI asks before code exists.
-- **Advice** (size, risks, ready or not). Only I see it. The AI advises, but it
-  never approves.
+| Section | Why it is there |
+|---|---|
+| Task, Why | *Why* helps the agent to make small choices correctly |
+| In scope, Out of scope | Stops extra work that I must review |
+| Constraints | Folders that the agent may change, no new dependencies. Keeps the diff small |
+| Depends on | The order of the tasks |
+| Acceptance criteria (AC1...) | Each one can pass or fail. The agent tests them, I check them in QA |
+| How to test, Open questions | The AI asks before code exists |
+| Advice (size, risks, ready?) | Only I see it. The AI advises, it never approves |
 
-**The prompt** (`factory/prompts/refine.md`) gives qwen the repository layout
-and nine rules. One principle controls the design: **the prompt asks, the
-schema enforces, the code checks.**
+**Prompt** (`factory/prompts/refine.md`). The prompt gives the repository layout
+and nine rules. In short:
 
-- n8n sends a JSON schema with the request, so the answer always parses.
-- qwen ignored "at most 8 criteria" as text, so the schema has `maxItems: 8`.
-- qwen repeated criteria, so n8n removes duplicates.
-- qwen invented wrong exact values, so rule 3 forbids them.
-- qwen ignored my comments, so rule 8 makes my feedback binding. n8n puts the
-  feedback last in the message, because a small model follows the last part
-  best.
+1. Keep the human's intent. If the idea is too big, recommend `split`.
+2. Each criterion must be checkable by a test or one manual step.
+3. Do not invent exact values. Describe the rule instead.
+4. Write 3 to 8 criteria. Never repeat one.
+5. Prefer criteria on pure functions in `wordgame/src/`.
+6. Constraints always name the folder and "no new dependencies".
+7. If something important is unclear, ask (at most 3 questions).
+8. The human's feedback is binding. Never return the previous version unchanged.
+9. `depends_on` lists only issue numbers that the human gave.
 
-**Example.** The idea for #3 was: *"Score a guess against the answer: correct,
-present or absent. Repeated letters must be handled properly."* qwen returned
-six criteria, for example *"AC5: The scoring logic correctly handles cases where
-the answer contains multiple instances of a letter"*. It also gave size M and a
-risk note on repeated letters. The agent built a two-pass scorer with tests for
-these cases.
+**Design principle: the prompt asks, the schema enforces, the code checks.**
+
+| Problem with qwen | Fix |
+|---|---|
+| Answer did not always parse | n8n sends a JSON schema |
+| Ignored "at most 8 criteria" | `maxItems: 8` in the schema |
+| Repeated criteria | n8n removes duplicates |
+| Invented wrong exact values | Rule 3 |
+| Ignored my comments | Rule 8, and n8n puts my feedback last in the message |
+
+**Example output** (#3, shortened). My idea: *"Score a guess against the
+answer: correct, present or absent. Repeated letters must be handled properly."*
+
+```text
+Task: Implement colour rules for scoring guesses against the answer
+Constraints: Implement in wordgame/src/. No new dependencies
+AC1: A letter that is in the correct spot is marked with the correct colour
+AC4: Repeated letters in the guess are marked correctly based on their
+     occurrence in the answer
+AC5: The scoring logic correctly handles cases where the answer contains
+     multiple instances of a letter
+Advice: size M, risk: repeated letters, ready
+```
+
+The agent built a two-pass scorer, with tests for these cases.
 
 ## 3. Implementation
 
-- **Workflows**: `n8n/workflows/01-04*.json`. I review a changed workflow as
-  JSON and import it by hand. That import is part of my QA.
-- **Runner API**: `/health`, `POST /tasks` (202, or 409 when busy),
-  `GET /results` and `POST /results/N/ack`. It needs a bearer token and listens
-  only on 127.0.0.1.
-- **Basic A and B**: in mode A, n8n posts "start the agent", and I run
-  `python runner/runner.py manual N`. Mode B is the HTTP runner. All tasks ran
-  in mode B.
-- **Advanced part 1, do not trust "done"**: after DONE, the runner makes sure
-  that the branch has a change, and it runs the tests itself. If there is no
-  change or a test fails, DONE becomes Stuck. If the agent changed existing
-  tests or `.github/`, the PR gets the label **Flagged**. The real test result
-  goes into the PR.
-- **Extensions that the factory built for itself**: `scripts/metrics.py` (#23)
-  shows the cost, turns, time and denied commands of each run. #24 and #53 show
-  the denied commands in the PR. #54 makes the runner also run Python tests.
+| Level | Status |
+|---|---|
+| Basic A (I start the agent by hand) | Done: `FACTORY_MODE=A` and `runner.py manual N` |
+| Basic B (HTTP runner) | Done. All 38 tasks ran in mode B |
+| Advanced 1: do not trust "done" | Done |
+| Advanced 2: agent in a container | Not built |
+| Extensions | Metrics (#23), denied commands in the PR (#24, #53), Python tests (#54). The factory built all of them |
+
+**n8n features that I use:** schedule triggers, a GitHub credential, GraphQL and
+REST calls, one *Decide* Code node per workflow for all the rules, the Ollama
+call with a JSON schema, and `onError` so that a stopped runner does not break
+the workflow. I review each changed workflow as JSON and import it by hand.
+
+**Runner:** a bearer token, only on 127.0.0.1. `POST /tasks` answers 202 at once
+(409 when busy), and n8n gets the result later with `GET /results`.
+
+**Do not trust "done"**, after the agent says DONE:
+
+- No change on the branch: DONE becomes Stuck.
+- The runner runs the tests itself. A failure: DONE becomes Stuck.
+- The agent changed existing tests or `.github/`: the PR gets the label
+  **Flagged**.
+- The real test result goes into the PR.
 
 ## 4. Evaluation
 
-I ran **38 tasks** with 39 agent runs, in two rounds: 34 game tasks and 4
-factory tasks. `docs/evaluation-log.md` has a row for each task, and the numbers
-come from `scripts/metrics.py`. I did #1 and #3 myself. From #4, on my
-instruction, Claude did my part: review, comments, approval, browser QA with
-Playwright, and merge. It used my GitHub account, so GitHub shows my name. The
-log shows which tasks this was.
+I ran **38 tasks** (34 game, 4 factory) with 39 agent runs, in two rounds.
+`docs/evaluation-log.md` has a row for each task, and `scripts/metrics.py` gives
+the numbers. I did #1 and #3. From #4, on my instruction, Claude did my part:
+review, comments, approval, browser QA with Playwright, and merge.
 
 | Measure | Result |
 |---|---|
 | Tasks merged | 38 of 38 |
-| Done on the agent's first run | 37 of 38 (97 %) |
+| Done on the first run | 37 of 38 (97 %) |
 | Questions from the agent | 1 (#5) |
 | Stuck | 0 |
-| Specifications that needed a new version | 14 of 38 |
+| Specs that needed a new version | 14 of 38 |
 | Time and cost per run | 7-63 s, $0.05-0.21 |
 
-**Where it worked.** When the specification was correct, the agent was
-reliable. All runs but one ended DONE with passing tests. The agent also told
-the truth about its limits: it said when it did not open the page and when it
-could not run Python. In #70, it changed my proposed colour, because the
-contrast was too low. I checked its numbers, and it was correct.
+**Where it worked**
 
-**Where it stopped.** The one question (#5) was a good question. The keyboard
-needed colours, but no earlier task had added them. My task order had a gap,
-and the agent asked instead of guessing.
+- With a correct spec, all runs but one ended DONE with passing tests.
+- The agent told the truth about its limits: no browser, no Python.
+- In #70 it changed my colour, because the contrast was too low. It was correct.
 
-**Where I stepped in: mostly in the AI step.**
+**Where it stopped**
 
-- qwen returned #4 version 2 *unchanged*. After rule 8, it applied my comments.
-- qwen could not write the Hard Mode rule (#9) in four rounds. I approved the
-  best version and posted the rule as a note. n8n gives this note to the agent,
-  and the agent built the rule correctly.
-- qwen usually did not change *Constraints* (#20, #23, #24). It did change them
-  when my comment started with "Change the constraint:" (#40, #41).
+- One question (#5): the keyboard needed colours, but no earlier task had added
+  them. My task order had a gap, and the agent asked instead of guessing.
+
+**Where I stepped in: mostly in the AI step**
+
+- qwen returned #4 version 2 unchanged. Rule 8 fixed this.
+- qwen could not write the Hard Mode rule in 4 rounds (#9). I approved the best
+  version and posted the rule as a note. n8n gives the note to the agent.
+- qwen usually kept wrong *Constraints*. It changed them when my comment started
+  with "Change the constraint:" (#40, #41).
 - The limit of 8 criteria made qwen drop words from a list (#42).
-- The agent has no internet, so I added a list of 15,921 English words myself.
-  The factory then used it (#36).
+- The agent has no internet. I added a list of 15,921 English words myself.
 
-**What the real tasks found.**
+**What the real tasks found**
 
-- Factory bugs: the Collect workflow dropped every result, and two state
-  labels blocked Start (#1). The allow-list blocked `cd wordgame && npm test` in
-  the first 8 runs. After the agent instructions named one allowed command, the
-  blocked commands stopped.
-- Game bugs from my browser QA: the daily word could be replayed (#20), a
-  refused guess showed no message (#55), and the keyboard did not fit a phone
-  (#39, #57).
-- **Flagged** marked #46, #47 and #66, but the agent had only changed imports in
-  the tests. The label warns, and I decide.
+| Found | Example |
+|---|---|
+| Factory bugs | Collect dropped every result (#1). The allow-list blocked the agent's test command in the first 8 runs |
+| Game bugs, by my browser QA | Daily word could be replayed (#20). No message for a refused word (#55). Keyboard too wide for a phone (#39) |
+| False alarms | Flagged on #46, #47, #66: only imports changed. The label warns, I decide |
 
-**Not tested.** No task failed, and I sent no PR back. So the Stuck path, the
-30-minute limit and the send-back path did not run on a real task. #53 and #54
-need a runner restart, so no real task has used them yet.
+**Not tested:** Stuck, the 30-minute limit and "send back" never ran on a real
+task. #53 and #54 need a runner restart before a task uses them.
 
 ## 5. Permissions and safety
 
-The agent runs with `--permission-mode dontAsk` and an allow-list. It may read
-and edit files, run `npm test` and `node`, and run read-only git commands. It
-may not commit, push, check out, reset, or use `gh`, `curl`, `wget`,
-`npm install`, WebFetch or WebSearch.
+| The agent may | The agent may not |
+|---|---|
+| Read and edit files in its clone | Commit, push, check out, reset |
+| Run `npm test` and `node` | Use `gh`, `curl`, `wget`, `npm install` |
+| Run read-only git commands | Use WebFetch or WebSearch |
 
-- **Only I approve.** n8n sets Approved only to continue a task after I answer
-  the agent's question. Only issues from my account go into the factory. The
-  factory cannot know if a person or an agent uses my account (section 4).
-- **Only the runner pushes**, and only to `issue-N`. Nothing goes to `main`
+- **Only I approve.** n8n sets Approved only after I answer a question from the
+  agent. Only issues from my account enter.
+- **Only the runner pushes**, and only to `issue-N`. Nothing reaches `main`
   without my merge.
-- **Do not trust "done"**: the change check, the tests, Flagged, and the
-  30-minute stop of the agent's whole process tree.
+- **Do not trust "done"** (section 3), and a 30-minute stop of the agent's
+  whole process tree.
 - n8n and the runner listen only on 127.0.0.1. The GitHub token works only on
   this repository.
 
-**Known gaps.** The agent runs on my machine, as my user. `Bash(node:*)` lets it
-run any Node script, which can use the network. The runner runs the tests that
-the agent wrote, outside the allow-list, so a test file can do what the agent
-may not do. My global `~/.claude/CLAUDE.md` also loads for the agent. Advanced
-part 2 closes these gaps: the agent in a container on a closed Docker network.
-I did not build it.
+**Known gaps**
+
+- The agent runs on my machine, as my user.
+- `Bash(node:*)` lets it run any Node script, also one that uses the network.
+- The runner runs the agent's tests outside the allow-list. A test file can do
+  what the agent may not do.
+- My global `~/.claude/CLAUDE.md` loads for the agent.
+- Advanced 2 (a container on a closed network) closes these gaps. I did not
+  build it.
 
 ## 6. Reflection and future work
 
-The bottleneck was the specification, not the coding agent. With a precise
-task, the agent finished in less than one minute. The small local model needed
-up to four rounds to write one rule. If I built the factory again, I would add
-an "edit the specification" step from the start, and check the constraints in
-code. A stronger model for the AI step would cost little, but then the task text
-leaves my machine.
-
-Each layer also needs its own check. The runner's tests found what the agent
-could not run. My browser QA found what the tests did not cover. The agent's
-question found a gap in my plan.
+- **The bottleneck was the spec, not the agent.** With a precise task, the agent
+  finished in less than one minute. qwen needed up to 4 rounds for one rule.
+- **Each layer needs its own check.** The runner's tests found what the agent
+  could not run. My browser QA found what the tests missed. The agent's question
+  found a gap in my plan.
+- **The approval gate cannot see who approves.** In the evaluation, an agent
+  approved with my account. A real factory needs a separate account for each
+  person and each bot.
+- **Next time:** an "edit the spec" step from the start, and a code check of the
+  constraints.
 
 **Future work:** the container sandbox, Python on the agent's allow-list, an AI
-review of each PR by a different model, and a review of the Danish word list by
-a native speaker.
+review of each PR by a second model, and a native speaker's review of the Danish
+word list.
